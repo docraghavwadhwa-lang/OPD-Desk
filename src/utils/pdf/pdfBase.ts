@@ -8,57 +8,77 @@ export const MARGIN_LEFT = 14;
 export const MARGIN_RIGHT = 14;
 export const CONTENT_WIDTH = A4_WIDTH - MARGIN_LEFT - MARGIN_RIGHT; // 182mm
 
+// Minimalist Color Palette (Strictly No Red, No Green)
+export const COLOR_PRIMARY = [1, 60, 68] as const;      // #013c44 deep slate-teal
+export const COLOR_MUTED_TEAL = [75, 160, 159] as const; // #4ba09f muted teal
+export const COLOR_CHARCOAL = [31, 41, 55] as const;     // #1f2937 dark charcoal
+export const COLOR_SLATE_600 = [71, 85, 105] as const;   // #475569 slate-600
+export const COLOR_SLATE_500 = [100, 116, 139] as const; // #64748b slate-500
+export const COLOR_HAIRLINE = [226, 232, 240] as const;  // #e2e8f0 border hairline
+export const COLOR_STRIP_BG = [241, 251, 253] as const;  // #f1fbfd soft ice-blue/teal tint
+export const COLOR_STRIP_BORDER = [209, 240, 244] as const; // #d1f0f4
+
 /**
  * Draws the clean, minimalist header:
- * - Left side: Clinic Name, Doctor Name, Qualifications, State Medical Council / NMC Reg No, Clinic Address & Contact
- * - Right side: Document Title (bold, crisp uppercase) and Consultation Date
- * - Thin horizontal divider
+ * - Left side: Clinic Name, Doctor Name, Qualifications, Optional NMC Reg No, Clinic Address, Contact, OPD timings (single line)
+ * - Right side: Document Title and Consultation Date
+ * - Thin horizontal hairline divider
  */
 export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: string, consultationDate?: string): number => {
-  const startY = 12;
+  const startY = 13;
 
   // Left: Clinic Name
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.setTextColor(15, 23, 42); // slate-900
+  doc.setTextColor(...COLOR_PRIMARY);
   doc.text(header.clinicName || 'OPD CLINICAL CARE', MARGIN_LEFT, startY);
 
-  // Left: Doctor Name & Qualifications
+  // Left: Doctor Name
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(30, 41, 59); // slate-800
-  const docTitle = header.doctorName ? (header.doctorName.startsWith('Dr') ? header.doctorName : `Dr. ${header.doctorName}`) : 'Dr. Treating Physician';
+  doc.setTextColor(...COLOR_CHARCOAL);
+  const docTitle = header.doctorName
+    ? (header.doctorName.startsWith('Dr') ? header.doctorName : `Dr. ${header.doctorName}`)
+    : 'Dr. Treating Physician';
   doc.text(docTitle, MARGIN_LEFT, startY + 4.5);
 
+  // Left: Qualifications
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105); // slate-600
-  doc.text(header.qualifications || 'MBBS', MARGIN_LEFT, startY + 8.5);
+  doc.setTextColor(...COLOR_SLATE_600);
+  doc.text(header.qualifications || 'MBBS, MD', MARGIN_LEFT, startY + 8.2);
 
-  // Left: Medical Council Registration Number
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139); // slate-500
-  const regText = `Reg. No: ${header.registrationNumber || 'Pending verification'}`;
-  doc.text(regText, MARGIN_LEFT, startY + 12);
+  let currentY = startY + 11.5;
+
+  // Left: Optional Medical Council Registration Number (Only if entered!)
+  if (header.registrationNumber && header.registrationNumber.trim() !== '') {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(...COLOR_PRIMARY);
+    doc.text(`Reg. No: ${header.registrationNumber}`, MARGIN_LEFT, currentY);
+    currentY += 3.5;
+  }
 
   // Left: Clinic Address & Contact
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  const contactParts = [
-    header.clinicAddress,
-    header.contactNumber ? `Ph: ${header.contactNumber}` : '',
-    header.opdTimings ? `OPD: ${header.opdTimings}` : ''
-  ].filter(Boolean).join(' | ');
-  const splitContact = doc.splitTextToSize(contactParts || 'OPD Department', 110);
-  doc.text(splitContact, MARGIN_LEFT, startY + 15.5);
+  doc.setTextColor(...COLOR_SLATE_500);
+  const contactText = [header.clinicAddress, header.contactNumber ? `Ph: ${header.contactNumber}` : ''].filter(Boolean).join(' • ');
+  const splitContact = doc.splitTextToSize(contactText || 'OPD Consultation', 115);
+  doc.text(splitContact, MARGIN_LEFT, currentY);
+  currentY += splitContact.length * 3;
+
+  // Left: OPD Timings on a single unbroken line
+  if (header.opdTimings && header.opdTimings.trim() !== '') {
+    doc.text(`OPD: ${header.opdTimings}`, MARGIN_LEFT, currentY);
+    currentY += 3.2;
+  }
 
   // Right side: Document Title (Crisp uppercase, right aligned)
   const rightX = A4_WIDTH - MARGIN_RIGHT;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.5);
-  doc.setTextColor(15, 23, 42); // slate-900
+  doc.setFontSize(11);
+  doc.setTextColor(...COLOR_PRIMARY);
   doc.text(documentTitle.toUpperCase(), rightX, startY + 1, { align: 'right' });
 
   // Right side: Consultation Date
@@ -69,143 +89,157 @@ export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: stri
   });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Date: ${dateStr}`, rightX, startY + 6, { align: 'right' });
+  doc.setTextColor(...COLOR_SLATE_600);
+  doc.text(`Consultation Date: ${dateStr}`, rightX, startY + 5.5, { align: 'right' });
 
-  // Right side: OPD Token / Reference if needed
+  // Right side: Reference
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
-  doc.setTextColor(148, 163, 184);
-  doc.text('OPD Medical Record', rightX, startY + 10, { align: 'right' });
+  doc.setTextColor(...COLOR_MUTED_TEAL);
+  doc.text('OPD Medical Record', rightX, startY + 9.5, { align: 'right' });
 
-  // Calculate divider Y based on left text height
-  const leftBottomY = startY + 15.5 + (splitContact.length * 3.2);
-  const dividerY = Math.max(leftBottomY + 1, startY + 19);
-
-  // Thin clean horizontal divider
-  doc.setDrawColor(226, 232, 240); // slate-200
-  doc.setLineWidth(0.25);
+  // Hairline divider
+  const dividerY = Math.max(currentY + 1, startY + 20);
+  doc.setDrawColor(...COLOR_HAIRLINE);
+  doc.setLineWidth(0.2);
   doc.line(MARGIN_LEFT, dividerY, rightX, dividerY);
 
-  return dividerY + 3; // next Y coordinate
+  return dividerY + 3;
 };
 
 /**
- * Draws the soft light-tinted summary strip for patient demographics:
- * Patient Name, Age/Sex, Phone, Visit Type, Address, and Drug Allergies
+ * Draws the soft ice-blue/teal tinted patient strip (#f1fbfd):
+ * Patient Name, UHID, Age/Sex, Occupation, Phone, Address, Allergies, Consultation Date.
  */
 export const drawPatientBanner = (doc: jsPDF, patient: PatientDetails, startY: number): number => {
-  const stripHeight = 16.5;
-  
-  // Soft light-tinted strip
-  doc.setFillColor(248, 250, 252); // slate-50 / soft light tint
-  doc.setDrawColor(226, 232, 240); // slate-200
-  doc.setLineWidth(0.2);
+  const stripHeight = 17;
+
+  // Soft tint background & hairline border
+  doc.setFillColor(...COLOR_STRIP_BG);
+  doc.setDrawColor(...COLOR_STRIP_BORDER);
+  doc.setLineWidth(0.25);
   doc.roundedRect(MARGIN_LEFT, startY, CONTENT_WIDTH, stripHeight, 1, 1, 'FD');
 
   const line1Y = startY + 4.8;
   const line2Y = startY + 10;
-  const line3Y = startY + 14.5;
+  const line3Y = startY + 14.8;
 
-  // --- Row 1: Name, Age/Sex, Visit Type ---
-  // Name
+  // --- Row 1: Patient Name, UHID, Age/Sex, Visit Type ---
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139); // slate-500
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_500);
   doc.text('PATIENT:', MARGIN_LEFT + 3, line1Y);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(15, 23, 42); // slate-900
+  doc.setTextColor(...COLOR_CHARCOAL);
   const ptName = patient.fullName ? patient.fullName.toUpperCase() : 'ANONYMOUS';
-  doc.text(ptName, MARGIN_LEFT + 18, line1Y);
+  doc.text(ptName, MARGIN_LEFT + 17, line1Y);
+
+  // UHID
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_500);
+  doc.text('UHID:', MARGIN_LEFT + 75, line1Y);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLOR_PRIMARY);
+  doc.text(patient.uhid || 'UHID-2026-0001', MARGIN_LEFT + 85, line1Y);
 
   // Age / Sex
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('AGE / SEX:', MARGIN_LEFT + 85, line1Y);
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_500);
+  doc.text('AGE/SEX:', MARGIN_LEFT + 122, line1Y);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLOR_CHARCOAL);
   const ageSex = `${patient.age ? `${patient.age} Y` : '-'} / ${patient.sex || '-'}`;
-  doc.text(ageSex, MARGIN_LEFT + 103, line1Y);
+  doc.text(ageSex, MARGIN_LEFT + 138, line1Y);
 
   // Visit Type
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('VISIT:', MARGIN_LEFT + 140, line1Y);
-
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(15, 23, 42);
-  doc.text(patient.visitType || 'New Consultation', MARGIN_LEFT + 152, line1Y);
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLOR_PRIMARY);
+  doc.text(patient.visitType || 'New Visit', A4_WIDTH - MARGIN_RIGHT - 3, line1Y, { align: 'right' });
 
-  // --- Row 2: Phone, Address ---
+  // --- Row 2: Phone, Occupation, Address ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(...COLOR_SLATE_500);
   doc.text('PHONE:', MARGIN_LEFT + 3, line2Y);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(30, 41, 59);
-  doc.text(patient.phoneNumber || 'N/A', MARGIN_LEFT + 18, line2Y);
+  doc.setTextColor(...COLOR_CHARCOAL);
+  doc.text(patient.phoneNumber || 'N/A', MARGIN_LEFT + 17, line2Y);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('ADDRESS:', MARGIN_LEFT + 85, line2Y);
+  doc.setTextColor(...COLOR_SLATE_500);
+  doc.text('OCCUPATION:', MARGIN_LEFT + 75, line2Y);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
-  doc.setTextColor(30, 41, 59);
-  const addr = patient.address ? patient.address.substring(0, 50) : 'OPD Consultation';
-  doc.text(addr, MARGIN_LEFT + 103, line2Y);
+  doc.setTextColor(...COLOR_CHARCOAL);
+  doc.text(patient.occupation || 'Not Specified', MARGIN_LEFT + 97, line2Y);
 
-  // --- Row 3: Drug Allergies Status (Strict Medico-Legal requirement) ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
+  doc.setTextColor(...COLOR_SLATE_500);
+  doc.text('ADDR:', MARGIN_LEFT + 135, line2Y);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...COLOR_CHARCOAL);
+  const addr = patient.address ? patient.address.substring(0, 30) : 'OPD Consultation';
+  doc.text(addr, MARGIN_LEFT + 146, line2Y);
+
+  // --- Row 3: Drug Allergies (Strictly no red or green) ---
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_500);
   doc.text('ALLERGIES:', MARGIN_LEFT + 3, line3Y);
 
-  const hasAllergies = patient.knownAllergies && patient.knownAllergies.trim() !== '' && patient.knownAllergies.toUpperCase() !== 'NKDA';
+  const hasAllergies = patient.knownAllergies &&
+    patient.knownAllergies.trim() !== '' &&
+    patient.knownAllergies.toUpperCase() !== 'NKDA';
+
   if (hasAllergies) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
-    doc.setTextColor(220, 38, 38); // red-600
-    doc.text(`[!] ${patient.knownAllergies}`, MARGIN_LEFT + 22, line3Y);
+    doc.setTextColor(...COLOR_PRIMARY); // Deep slate-teal
+    doc.text(`[!] ${patient.knownAllergies}`, MARGIN_LEFT + 20, line3Y);
   } else {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
-    doc.setTextColor(51, 65, 85);
-    doc.text('NKDA (No Known Drug Allergies)', MARGIN_LEFT + 22, line3Y);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text('NKDA (No Known Drug Allergies)', MARGIN_LEFT + 20, line3Y);
   }
 
   // Consultation Date on right of row 3
   if (patient.visitDate) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text(`OPD Date: ${patient.visitDate}`, A4_WIDTH - MARGIN_RIGHT - 3, line3Y, { align: 'right' });
+    doc.setTextColor(...COLOR_SLATE_500);
+    doc.text(`Consultation Date: ${patient.visitDate}`, A4_WIDTH - MARGIN_RIGHT - 3, line3Y, { align: 'right' });
   }
 
   return startY + stripHeight + 4;
 };
 
 /**
- * Draws a clean, minimalist section title with a thin horizontal divider
+ * Draws a clean, minimalist section title with thin hairline divider
  */
 export const drawSectionHeader = (doc: jsPDF, title: string, y: number): number => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(30, 41, 59); // slate-800
+  doc.setTextColor(...COLOR_PRIMARY);
   doc.text(title.toUpperCase(), MARGIN_LEFT, y);
 
-  // Thin clean horizontal rule underneath
-  doc.setDrawColor(226, 232, 240); // slate-200
+  doc.setDrawColor(...COLOR_HAIRLINE);
   doc.setLineWidth(0.2);
   doc.line(MARGIN_LEFT, y + 1.8, A4_WIDTH - MARGIN_RIGHT, y + 1.8);
 
@@ -213,43 +247,48 @@ export const drawSectionHeader = (doc: jsPDF, title: string, y: number): number 
 };
 
 /**
- * Draws the clean physical signature & stamp block at the bottom right
+ * Draws the clean physical signature line anchored near the bottom right:
+ * Horizontal signature line above Doctor's Name, Qualifications, and Reg No (if entered).
+ * No stamp box, no "Doctor's Physical Signature & Stamp" text.
  */
 export const drawDoctorSignatureBox = (doc: jsPDF, header: DoctorHeader, yPos?: number): void => {
-  const boxWidth = 62;
-  const boxHeight = 25;
-  const boxX = A4_WIDTH - MARGIN_RIGHT - boxWidth;
-  const targetY = yPos !== undefined ? Math.max(yPos, A4_HEIGHT - 38) : A4_HEIGHT - 36;
+  const lineLength = 48;
+  const rightX = A4_WIDTH - MARGIN_RIGHT;
+  const lineStartX = rightX - lineLength;
+  const targetY = yPos !== undefined ? Math.max(yPos, A4_HEIGHT - 32) : A4_HEIGHT - 30;
 
-  // Thin clean border
-  doc.setDrawColor(203, 213, 225); // slate-300
-  doc.setLineWidth(0.25);
-  doc.roundedRect(boxX, targetY, boxWidth, boxHeight, 1, 1, 'D');
+  // Clean horizontal signature line
+  doc.setDrawColor(...COLOR_SLATE_500);
+  doc.setLineWidth(0.3);
+  doc.line(lineStartX, targetY, rightX, targetY);
 
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(6.8);
-  doc.setTextColor(148, 163, 184); // slate-400
-  doc.text('Doctor\'s Physical Signature & Stamp', boxX + boxWidth / 2, targetY + 11, { align: 'center' });
-
+  // Doctor Name
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(15, 23, 42); // slate-900
-  const docName = header.doctorName ? (header.doctorName.startsWith('Dr') ? header.doctorName : `Dr. ${header.doctorName}`) : 'Treating Physician';
-  doc.text(docName, boxX + boxWidth / 2, targetY + boxHeight - 5, { align: 'center' });
+  doc.setFontSize(8.5);
+  doc.setTextColor(...COLOR_CHARCOAL);
+  const docName = header.doctorName
+    ? (header.doctorName.startsWith('Dr') ? header.doctorName : `Dr. ${header.doctorName}`)
+    : 'Treating Physician';
+  doc.text(docName, rightX, targetY + 4, { align: 'right' });
 
+  // Qualifications
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(100, 116, 139); // slate-500
-  doc.text(`Reg. No: ${header.registrationNumber || 'N/A'}`, boxX + boxWidth / 2, targetY + boxHeight - 1.5, { align: 'center' });
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_600);
+  doc.text(header.qualifications || 'MBBS, MD', rightX, targetY + 7.5, { align: 'right' });
+
+  // Reg. No (Only if entered!)
+  if (header.registrationNumber && header.registrationNumber.trim() !== '') {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLOR_PRIMARY);
+    doc.text(`Reg. No: ${header.registrationNumber}`, rightX, targetY + 10.5, { align: 'right' });
+  }
 };
 
 /**
- * Draws the clean, minimalist page footer
+ * Empty footer function to keep A4 clean (no "Page 1 of 1" and no app name per Requirement 2)
  */
-export const drawFooter = (doc: jsPDF, pageNum: number, totalPages: number): void => {
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(148, 163, 184);
-  doc.text('OPD-Desk Clinical Workflow System', MARGIN_LEFT, A4_HEIGHT - 6);
-  doc.text(`Page ${pageNum} of ${totalPages}`, A4_WIDTH - MARGIN_RIGHT, A4_HEIGHT - 6, { align: 'right' });
+export const drawFooter = (_doc: jsPDF, _pageNum: number, _totalPages: number): void => {
+  // Empty per requirement: Remove "Page 1 of 1" and "OPD-Desk Clinical Workflow System"
 };

@@ -4,6 +4,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 
 const DOCTOR_HEADER_KEY = 'opd_doctor_header';
 const PATIENTS_KEY = 'opd_patients_cache';
+const UHID_COUNTER_KEY = 'opd_uhid_counter';
 
 export const loadDoctorHeader = (): DoctorHeader => {
   try {
@@ -37,6 +38,28 @@ export const saveDoctorHeader = async (header: DoctorHeader): Promise<void> => {
   }
 };
 
+/**
+ * Generates the next sequential UHID for a new patient, e.g. UHID-2026-0001
+ */
+export const generateNextUhid = (): string => {
+  const currentYear = new Date().getFullYear();
+  let counter = 1;
+  try {
+    const saved = localStorage.getItem(UHID_COUNTER_KEY);
+    if (saved) {
+      const parsed = parseInt(saved, 10);
+      if (!isNaN(parsed) && parsed > 0) {
+        counter = parsed + 1;
+      }
+    }
+  } catch (e) {
+    console.error('Error reading UHID counter:', e);
+  }
+  localStorage.setItem(UHID_COUNTER_KEY, counter.toString());
+  const padded = String(counter).padStart(4, '0');
+  return `UHID-${currentYear}-${padded}`;
+};
+
 export const getStoredPatients = (): PatientRecord[] => {
   try {
     const saved = localStorage.getItem(PATIENTS_KEY);
@@ -55,8 +78,19 @@ export const lookupPatientByPhone = async (phone: string): Promise<PatientRecord
 
   // 1. Check local cache first
   const localPatients = getStoredPatients();
-  const match = localPatients.find(p => p.phoneNumber.replace(/\D/g, '').endsWith(cleanPhone) || cleanPhone.endsWith(p.phoneNumber.replace(/\D/g, '')));
-  if (match) return match;
+  const match = localPatients.find(p => {
+    const pClean = (p.phoneNumber || '').replace(/\D/g, '');
+    return (pClean.length >= 4 && cleanPhone.length >= 4 && (pClean.endsWith(cleanPhone) || cleanPhone.endsWith(pClean)));
+  });
+
+  if (match) {
+    // Ensure the returning patient has a valid UHID
+    if (!match.uhid) {
+      match.uhid = generateNextUhid();
+      savePatientToCache(match);
+    }
+    return match;
+  }
 
   // 2. Query Supabase if configured
   if (isSupabaseConfigured && supabase) {
@@ -71,9 +105,11 @@ export const lookupPatientByPhone = async (phone: string): Promise<PatientRecord
         const row = data[0];
         const record: PatientRecord = {
           id: row.id,
+          uhid: row.uhid || generateNextUhid(),
           fullName: row.full_name,
           age: row.age,
           sex: row.sex,
+          occupation: row.occupation || '',
           phoneNumber: row.phone_number,
           address: row.address,
           visitDate: new Date().toISOString().split('T')[0],
@@ -98,10 +134,13 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
   try {
     const patients = getStoredPatients();
     const cleanPhone = patient.phoneNumber.trim().replace(/\D/g, '');
-    const existingIndex = patients.findIndex(p => p.phoneNumber.replace(/\D/g, '') === cleanPhone);
+    const existingIndex = patients.findIndex(p => (p.phoneNumber || '').replace(/\D/g, '') === cleanPhone);
+
+    const preservedUhid = patient.uhid || (existingIndex >= 0 ? patients[existingIndex].uhid : generateNextUhid());
 
     const record: PatientRecord = {
       ...patient,
+      uhid: preservedUhid,
       id: patient.id || (existingIndex >= 0 ? patients[existingIndex].id : `pat_${Date.now()}`),
       lastVisitDate: patient.visitDate,
       visitCount: existingIndex >= 0 ? (patients[existingIndex].visitCount || 1) + 1 : 1
@@ -117,9 +156,11 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
 
     if (isSupabaseConfigured && supabase) {
       await supabase.from('patients').upsert({
+        uhid: record.uhid,
         full_name: patient.fullName,
         age: patient.age,
         sex: patient.sex,
+        occupation: patient.occupation,
         phone_number: patient.phoneNumber,
         address: patient.address,
         known_allergies: patient.knownAllergies,

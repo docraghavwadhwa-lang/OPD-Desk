@@ -4,17 +4,24 @@ import { DoctorHeader } from '../../types/doctor';
 import { PatientDetails } from '../../types/patient';
 import { MedicationItem } from '../../types/prescription';
 import { AdviceDetails } from '../../types';
-import { TIMING_TRANSLATIONS, BILINGUAL_ADVICE_PRESETS } from '../../data/bilingualAdvice';
 import {
+  A4_HEIGHT,
+  MARGIN_LEFT,
+  MARGIN_RIGHT,
+  CONTENT_WIDTH,
+  COLOR_PRIMARY,
+  COLOR_CHARCOAL,
+  COLOR_SLATE_600,
+  COLOR_SLATE_500,
+  COLOR_HAIRLINE,
+  COLOR_STRIP_BG,
   drawHeader,
   drawPatientBanner,
   drawSectionHeader,
   drawDoctorSignatureBox,
   drawFooter,
-  MARGIN_LEFT,
-  MARGIN_RIGHT,
-  A4_HEIGHT
 } from './pdfBase';
+import { BILINGUAL_ADVICE_PRESETS, TIMING_TRANSLATIONS } from '../../data/bilingualAdvice';
 
 export const generatePrescriptionSlipPdf = (
   doctorHeader: DoctorHeader,
@@ -22,120 +29,102 @@ export const generatePrescriptionSlipPdf = (
   medications: MedicationItem[],
   advice: AdviceDetails
 ): jsPDF => {
-  const doc = new jsPDF('p', 'mm', 'a4');
-  let currentY = drawHeader(doc, doctorHeader, 'PRESCRIPTION SLIP', patient.visitDate);
-  currentY = drawPatientBanner(doc, patient, currentY);
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
-  const checkPageBreak = (neededSpace: number) => {
-    if (currentY + neededSpace > A4_HEIGHT - 38) {
+  const checkPageBreak = (neededHeight: number): void => {
+    if (currentY + neededHeight > A4_HEIGHT - 38) {
       doc.addPage();
-      currentY = drawHeader(doc, doctorHeader, 'PRESCRIPTION SLIP (CONT.)', patient.visitDate);
+      currentY = drawHeader(doc, doctorHeader, 'PRESCRIPTION SLIP', patient.visitDate);
       currentY = drawPatientBanner(doc, patient, currentY);
     }
   };
 
-  // Rx Symbol & Legal compliance subtitle
-  doc.setFont('times', 'bolditalic');
-  doc.setFontSize(18);
-  doc.setTextColor(15, 23, 42); // slate-900
-  doc.text('Rx', MARGIN_LEFT + 1, currentY + 4.5);
+  // 1. Header & Patient Strip
+  let currentY = drawHeader(doc, doctorHeader, 'PRESCRIPTION SLIP', patient.visitDate);
+  currentY = drawPatientBanner(doc, patient, currentY);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139); // slate-500
-  doc.text(
-    '(Prescribed in generic names as mandated by NMC Regulations & Drugs and Cosmetics Rules)',
-    MARGIN_LEFT + 12,
-    currentY + 3.8
-  );
+  // 2. Prescribed Medications Table (Without Serial Numbers)
+  currentY = drawSectionHeader(doc, 'Medications to Dispense (Rx)', currentY);
 
-  currentY += 8;
-
-  // Medication Table
-  const tableRows = medications.map((med, index) => {
-    const genericNameUpper = (med.genericName || 'MEDICATION').toUpperCase();
-    const brandDisplay = med.brandName ? `\n[Brand: ${med.brandName}]` : '';
-    const title = `${index + 1}. ${genericNameUpper}${brandDisplay}`;
-
-    const timingEng = med.timing || 'After food';
-    const timingHin = TIMING_TRANSLATIONS[timingEng] || '';
-    const timingCell = advice.isBilingual && timingHin
-      ? `${timingEng}\n(${timingHin})`
-      : timingEng;
+  const tableBody = medications.map((m) => {
+    const drugCol = m.brandName ? `${m.genericName}\n(${m.brandName})` : m.genericName;
+    const formStr = m.strength ? `${m.dosageForm} ${m.strength}` : m.dosageForm;
+    const timingHin = advice.isBilingual && TIMING_TRANSLATIONS[m.timing]
+      ? `\n${TIMING_TRANSLATIONS[m.timing]}`
+      : '';
+    const freqCol = `${m.frequency} • ${m.timing}${timingHin}`;
 
     return [
-      title,
-      med.dosageForm || 'Tab',
-      med.strength || '-',
-      med.frequency || '1-0-1',
-      timingCell,
-      med.duration || '-',
-      med.totalQuantity || '-'
+      drugCol,
+      formStr,
+      freqCol,
+      m.duration,
+      m.totalQuantity,
     ];
   });
 
-  if (tableRows.length === 0) {
-    tableRows.push(['No medications prescribed for this consultation.', '-', '-', '-', '-', '-', '-']);
-  }
-
   autoTable(doc, {
     startY: currentY,
-    head: [['Generic Medicine (CAPITALS)', 'Form', 'Strength', 'Frequency', 'Timing', 'Duration', 'Qty']],
-    body: tableRows,
+    head: [['Generic Medicine (CAPITALS)', 'Dosage Form', 'Frequency & Timing', 'Duration', 'Total Qty']],
+    body: tableBody.length > 0 ? tableBody : [['No medications prescribed.', '', '', '', '']],
     theme: 'plain',
-    headStyles: {
-      fillColor: [248, 250, 252], // soft light tint
-      textColor: [30, 41, 59], // slate-800
-      fontSize: 7.5,
-      fontStyle: 'bold',
-      lineColor: [226, 232, 240],
-      lineWidth: 0.2
-    },
+    margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT },
     styles: {
-      fontSize: 7.5,
+      fontSize: 8,
       cellPadding: 2.2,
-      textColor: [15, 23, 42],
-      lineColor: [241, 245, 249],
-      lineWidth: 0.15
+      textColor: [...COLOR_CHARCOAL],
+      lineColor: [...COLOR_HAIRLINE],
+      lineWidth: 0.15,
+    },
+    headStyles: {
+      fillColor: [...COLOR_STRIP_BG],
+      textColor: [...COLOR_PRIMARY],
+      fontStyle: 'bold',
+      fontSize: 8,
     },
     columnStyles: {
       0: { cellWidth: 58, fontStyle: 'bold' },
-      1: { cellWidth: 15 },
-      2: { cellWidth: 20 },
-      3: { cellWidth: 22 },
-      4: { cellWidth: 32 },
-      5: { cellWidth: 18 },
-      6: { cellWidth: 17, halign: 'center', fontStyle: 'bold' }
+      1: { cellWidth: 32 },
+      2: { cellWidth: 46 },
+      3: { cellWidth: 23 },
+      4: { cellWidth: 23, halign: 'right', fontStyle: 'bold' },
     },
-    margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT }
+    didDrawPage: () => {},
   });
 
-  currentY = (doc as any).lastAutoTable.finalY + 7;
+  currentY = (doc as any).lastAutoTable.finalY + 5;
 
-  // Advice & Instructions Section
-  checkPageBreak(35);
-  currentY = drawSectionHeader(doc, 'Advice & Patient Instructions / निर्देश', currentY);
+  // 3. Advice & Follow-Up Instructions
+  const selectedAdvice = (advice.generalAdvice || [])
+    .map((id) => BILINGUAL_ADVICE_PRESETS.find((p) => p.id === id))
+    .filter(Boolean);
 
-  const selectedAdvicePresets = BILINGUAL_ADVICE_PRESETS.filter(
-    (item) => advice.generalAdvice.includes(item.id) || advice.redFlags.includes(item.id)
-  );
+  const selectedRedFlags = (advice.redFlags || [])
+    .map((id) => BILINGUAL_ADVICE_PRESETS.find((p) => p.id === id))
+    .filter(Boolean);
 
-  if (selectedAdvicePresets.length > 0 || advice.customAdvice || advice.customRedFlags) {
-    selectedAdvicePresets.forEach((item) => {
+  if (selectedAdvice.length > 0 || selectedRedFlags.length > 0 || advice.customAdvice || advice.followUp) {
+    checkPageBreak(25);
+    currentY = drawSectionHeader(doc, 'Patient Instructions & Follow-Up', currentY);
+
+    selectedAdvice.forEach((item) => {
       checkPageBreak(8);
-      const isRedFlag = item.category === 'redFlags';
-      doc.setFont('helvetica', 'bold');
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
-      doc.setTextColor(isRedFlag ? 220 : 30, isRedFlag ? 38 : 41, isRedFlag ? 38 : 59);
-      doc.text(`• ${item.english}`, MARGIN_LEFT + 2, currentY);
-      currentY += 3.8;
+      doc.setTextColor(...COLOR_CHARCOAL);
+      doc.text(`• ${item!.english}`, MARGIN_LEFT + 2, currentY);
+      currentY += 3.5;
 
-      if (advice.isBilingual && item.hindi) {
-        doc.setFont('helvetica', 'normal');
+      if (advice.isBilingual && item!.hindi) {
+        doc.setFont('helvetica', 'italic');
         doc.setFontSize(7);
-        doc.setTextColor(71, 85, 105);
-        doc.text(`  (${item.hindi})`, MARGIN_LEFT + 5, currentY);
-        currentY += 4;
+        doc.setTextColor(...COLOR_PRIMARY);
+        doc.text(item!.hindi, MARGIN_LEFT + 5, currentY);
+        currentY += 3.5;
       }
     });
 
@@ -143,35 +132,40 @@ export const generatePrescriptionSlipPdf = (
       checkPageBreak(6);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
-      doc.setTextColor(30, 41, 59);
-      const splitCustom = doc.splitTextToSize(`• ${advice.customAdvice}`, 178);
-      doc.text(splitCustom, MARGIN_LEFT + 2, currentY);
-      currentY += (splitCustom.length * 3.6) + 1;
+      doc.setTextColor(...COLOR_CHARCOAL);
+      doc.text(`• ${advice.customAdvice}`, MARGIN_LEFT + 2, currentY);
+      currentY += 4;
     }
-  } else {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text('• Drink plenty of clean water, take adequate physical rest, and consume balanced home meals.', MARGIN_LEFT + 2, currentY);
-    currentY += 4.5;
+
+    selectedRedFlags.forEach((item) => {
+      checkPageBreak(8);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLOR_PRIMARY);
+      doc.text(`[!] ${item!.english}`, MARGIN_LEFT + 2, currentY);
+      currentY += 3.5;
+
+      if (advice.isBilingual && item!.hindi) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(7);
+        doc.setTextColor(...COLOR_PRIMARY);
+        doc.text(item!.hindi, MARGIN_LEFT + 6, currentY);
+        currentY += 3.5;
+      }
+    });
+
+    if (advice.followUp) {
+      checkPageBreak(8);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLOR_PRIMARY);
+      doc.text(`Review / Follow-Up: ${advice.followUp}`, MARGIN_LEFT + 2, currentY);
+      currentY += 5;
+    }
   }
 
-  // Follow-up Consultation
-  checkPageBreak(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Follow-up Consultation / समीक्षा: ${advice.followUp || 'As needed / SOS'}`, MARGIN_LEFT + 2, currentY + 1);
-
-  // Position signature block cleanly near the bottom without floating awkwardly mid-page
-  drawDoctorSignatureBox(doc, doctorHeader, A4_HEIGHT - 36);
-
-  // Footer on all pages
-  const totalPages = doc.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-    drawFooter(doc, i, totalPages);
-  }
+  // 4. Clean Physical Signature Line (Anchored near bottom right)
+  drawDoctorSignatureBox(doc, doctorHeader, currentY + 6);
 
   return doc;
 };

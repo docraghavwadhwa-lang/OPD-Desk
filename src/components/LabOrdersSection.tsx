@@ -62,10 +62,10 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
   }).filter((cat) => cat.matchingTests.length > 0 || cat.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold">
+          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
             7
           </div>
           <div>
@@ -73,12 +73,12 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
               Laboratory Orders Catalogue (3 Departments)
             </h2>
             <p className="text-[11px] text-slate-500">
-              Classified under Biochemistry, Pathology & Microbiology with instant search & custom lab requisitions
+              Biochemistry, Pathology & Microbiology with fast search & custom lab requisitions
             </p>
           </div>
         </div>
 
-        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f1fbfd] text-[#013c44] border border-[#d1f0f4]">
           {labOrders.length} tests ordered
         </span>
       </div>
@@ -94,7 +94,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
               onClick={() => setActiveDepartment(dept)}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                 activeDepartment === dept
-                  ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/20'
+                  ? 'bg-[#013c44] text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -103,7 +103,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
               {count > 0 && (
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                    activeDepartment === dept ? 'bg-white text-sky-800' : 'bg-sky-200 text-sky-900 font-bold'
+                    activeDepartment === dept ? 'bg-white text-[#013c44]' : 'bg-[#e0f2f5] text-[#013c44] font-bold'
                   }`}
                 >
                   {count}
@@ -122,7 +122,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder={`Search ${activeDepartment} tests (e.g. CBC, LFT, Creatinine, Culture, TSH)...`}
-          className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
+          className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
         />
       </div>
 
@@ -144,7 +144,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
                   {cat.name}
                 </span>
                 {selectedInCat > 0 && (
-                  <span className="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full font-bold">
+                  <span className="text-[10px] bg-[#f1fbfd] text-[#013c44] border border-[#d1f0f4] px-2 py-0.5 rounded-full font-bold">
                     {selectedInCat} ordered
                   </span>
                 )}
@@ -161,7 +161,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
                         onClick={() => onToggleLabTest(activeDepartment, cat.name, test)}
                         className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1 ${
                           active
-                            ? 'bg-sky-600 text-white shadow-2xs'
+                            ? 'bg-[#013c44] text-white shadow-2xs'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
@@ -177,7 +177,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
         })}
       </div>
 
-      {/* Others, Please Specify for Lab Orders (Mandatory Everywhere) */}
+      {/* Others, Please Specify for Lab Orders */}
       <form onSubmit={handleAddCustom} className="pt-2 flex items-center gap-2">
         <select
           value={customDept}
@@ -193,11 +193,11 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
           value={customTestName}
           onChange={(e) => setCustomTestName(e.target.value)}
           placeholder="Others, please specify custom lab test name..."
-          className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white"
+          className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white"
         />
         <button
           type="submit"
-          className="px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg flex items-center gap-1 transition-colors"
+          className="px-3 py-1.5 text-xs font-semibold text-[#013c44] bg-[#f1fbfd] hover:bg-[#e0f2f5] border border-[#d1f0f4] rounded-lg flex items-center gap-1 transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Other</span>
@@ -206,22 +206,22 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
 
       {/* Selected Lab Orders Summary */}
       {labOrders.length > 0 && (
-        <div className="p-3 bg-sky-50/50 border border-sky-200 rounded-xl space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-sky-900">
+        <div className="p-3 bg-[#f1fbfd]/50 border border-[#d1f0f4] rounded-xl space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[#013c44]">
             <span>Selected Lab Requisitions ({labOrders.length}):</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {labOrders.map((order) => (
               <span
                 key={order.id}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white text-slate-800 text-xs font-medium border border-sky-200 shadow-2xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white text-slate-800 text-xs font-medium border border-[#d1f0f4] shadow-2xs"
               >
-                <b className="text-sky-700">[{order.department.substring(0, 4)}]</b>
+                <b className="text-[#013c44]">[{order.department.substring(0, 4)}]</b>
                 {order.testName}
                 <button
                   type="button"
                   onClick={() => onRemoveLabOrder(order.id)}
-                  className="text-slate-400 hover:text-rose-600 ml-1"
+                  className="text-slate-400 hover:text-slate-700 ml-1"
                   title="Remove test"
                 >
                   <Trash2 className="w-3 h-3" />

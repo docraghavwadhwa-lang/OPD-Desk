@@ -11,20 +11,22 @@ import { PrescriptionSection } from './components/PrescriptionSection';
 import { LabOrdersSection } from './components/LabOrdersSection';
 import { AdviceSection } from './components/AdviceSection';
 import { PdfActionToolbar } from './components/PdfActionToolbar';
+import { LiveA4Preview } from './components/preview/LiveA4Preview';
 
 import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from './types/doctor';
 import { PatientDetails, PatientRecord } from './types/patient';
-import { ClinicalWorkflowState, ChiefComplaintItem, MicroHopi, VitalsAndExam } from './types/clinical';
+import { ClinicalWorkflowState, ChiefComplaintItem, MicroHopi } from './types/clinical';
 import { MedicationItem } from './types/prescription';
 import { LabOrderItem, LabDepartment } from './types/labs';
 import { AdviceDetails } from './types';
-import { loadDoctorHeader, saveDoctorHeader } from './utils/storage';
+import { loadDoctorHeader, saveDoctorHeader, generateNextUhid } from './utils/storage';
 
 export default function App() {
   // 1. Doctor Header State
   const [doctorHeader, setDoctorHeader] = useState<DoctorHeader>(DEFAULT_DOCTOR_HEADER);
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
 
   useEffect(() => {
     setDoctorHeader(loadDoctorHeader());
@@ -35,18 +37,21 @@ export default function App() {
     saveDoctorHeader(newHeader);
   };
 
-  // 2. Patient Details State
-  const initialPatient: PatientDetails = {
+  // 2. Patient Details State with auto-generated UHID
+  const createNewPatient = (): PatientDetails => ({
     fullName: '',
+    uhid: generateNextUhid(),
     age: '',
     sex: '',
+    occupation: '',
     phoneNumber: '',
     address: '',
     visitDate: new Date().toISOString().split('T')[0],
     visitType: 'New',
     knownAllergies: 'NKDA',
-  };
-  const [patient, setPatient] = useState<PatientDetails>(initialPatient);
+  });
+
+  const [patient, setPatient] = useState<PatientDetails>(createNewPatient);
 
   // 3. Clinical Workflow State
   const initialClinical: ClinicalWorkflowState = {
@@ -246,7 +251,7 @@ export default function App() {
   // Clear / Reset patient form
   const handleClearPatientForm = () => {
     if (window.confirm('Start a new OPD consultation? (Current form entries will be reset)')) {
-      setPatient(initialPatient);
+      setPatient(createNewPatient());
       setClinical(initialClinical);
       setMedications([]);
       setLabOrders([]);
@@ -273,73 +278,120 @@ export default function App() {
           onToggleBilingual={() => setAdvice((prev) => ({ ...prev, isBilingual: !prev.isBilingual }))}
         />
 
-        {/* Main OPD Consultation Canvas */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Section 1: Patient Particulars */}
-          <PatientSection
-            patient={patient}
-            onChange={setPatient}
-            onClear={handleClearPatientForm}
-          />
+        {/* View Switcher for Screens below XL */}
+        <div className="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileTab('form')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              mobileTab === 'form'
+                ? 'bg-[#013c44] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Clinical Form Entry
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('preview')}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              mobileTab === 'preview'
+                ? 'bg-[#013c44] text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            Live A4 Preview
+          </button>
+        </div>
 
-          {/* Section 2: Chief Complaints & Smart Suggestions */}
-          <SymptomsSection
-            selectedComplaints={clinical.chiefComplaints}
-            onToggleComplaint={handleToggleComplaint}
-            onAddCustomComplaint={handleAddCustomComplaint}
-            onRemoveComplaint={handleRemoveComplaint}
-          />
+        {/* Main OPD Consultation Workspace: Responsive Side-by-Side on XL */}
+        <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+          <div className="xl:grid xl:grid-cols-12 xl:gap-6 items-start">
+            {/* Left Column: Clinical Input Forms (7 of 12 columns) */}
+            <div className={`space-y-6 xl:col-span-7 ${mobileTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
+              {/* Section 1: Patient Particulars */}
+              <PatientSection
+                patient={patient}
+                onChange={setPatient}
+                onClear={handleClearPatientForm}
+              />
 
-          {/* Section 3: Concise Micro-HOPI */}
-          <MicroHopiSection
-            selectedComplaints={clinical.chiefComplaints}
-            microHopiState={clinical.microHopi}
-            onChangeHopi={handleChangeHopi}
-          />
+              {/* Section 2: Chief Complaints & Smart Suggestions */}
+              <SymptomsSection
+                selectedComplaints={clinical.chiefComplaints}
+                onToggleComplaint={handleToggleComplaint}
+                onAddCustomComplaint={handleAddCustomComplaint}
+                onRemoveComplaint={handleRemoveComplaint}
+              />
 
-          {/* Section 4: Pertinent Positive & Negative History */}
-          <PertinentHistorySection
-            selectedComplaints={clinical.chiefComplaints}
-            pertinentState={clinical.pertinentHistory}
-            customPertinentItems={clinical.customPertinentItems}
-            onTogglePertinent={handleTogglePertinent}
-            onAddCustomItem={handleAddCustomPertinent}
-          />
+              {/* Section 3: Concise Micro-HOPI */}
+              <MicroHopiSection
+                selectedComplaints={clinical.chiefComplaints}
+                microHopiState={clinical.microHopi}
+                onChangeHopi={handleChangeHopi}
+              />
 
-          {/* Section 5: Vitals, Examination, Clinical & Family History, Working Diagnosis */}
-          <AdditionalClinicalSection
-            pastHistory={clinical.pastHistory}
-            onPastHistoryChange={(past) => setClinical((prev) => ({ ...prev, pastHistory: past }))}
-            familyHistory={clinical.familyHistory}
-            onFamilyHistoryChange={(fam) => setClinical((prev) => ({ ...prev, familyHistory: fam }))}
-            vitalsAndExam={clinical.vitalsAndExam}
-            onVitalsExamChange={(vitals) => setClinical((prev) => ({ ...prev, vitalsAndExam: vitals }))}
-            workingDiagnosis={clinical.workingDiagnosis}
-            onWorkingDiagnosisChange={(diag) => setClinical((prev) => ({ ...prev, workingDiagnosis: diag }))}
-          />
+              {/* Section 4: Pertinent Positive & Negative History */}
+              <PertinentHistorySection
+                selectedComplaints={clinical.chiefComplaints}
+                pertinentState={clinical.pertinentHistory}
+                customPertinentItems={clinical.customPertinentItems}
+                onTogglePertinent={handleTogglePertinent}
+                onAddCustomItem={handleAddCustomPertinent}
+              />
 
-          {/* Section 6: Prescription Entry (Strict Indian Medico-Legal Compliance) */}
-          <PrescriptionSection
-            medications={medications}
-            onAddMedication={handleAddMedication}
-            onUpdateMedication={handleUpdateMedication}
-            onRemoveMedication={handleRemoveMedication}
-            isBilingual={advice.isBilingual}
-          />
+              {/* Section 5: Vitals, Examination, Clinical & Family History, Working Diagnosis */}
+              <AdditionalClinicalSection
+                pastHistory={clinical.pastHistory}
+                onPastHistoryChange={(past) => setClinical((prev) => ({ ...prev, pastHistory: past }))}
+                familyHistory={clinical.familyHistory}
+                onFamilyHistoryChange={(fam) => setClinical((prev) => ({ ...prev, familyHistory: fam }))}
+                vitalsAndExam={clinical.vitalsAndExam}
+                onVitalsExamChange={(vitals) => setClinical((prev) => ({ ...prev, vitalsAndExam: vitals }))}
+                workingDiagnosis={clinical.workingDiagnosis}
+                onWorkingDiagnosisChange={(diag) => setClinical((prev) => ({ ...prev, workingDiagnosis: diag }))}
+              />
 
-          {/* Section 7: Lab Orders Catalogue (Biochemistry, Pathology, Microbiology) */}
-          <LabOrdersSection
-            labOrders={labOrders}
-            onAddLabOrder={handleAddLabOrder}
-            onRemoveLabOrder={handleRemoveLabOrder}
-            onToggleLabTest={handleToggleLabTest}
-          />
+              {/* Section 6: Prescription Entry */}
+              <PrescriptionSection
+                medications={medications}
+                onAddMedication={handleAddMedication}
+                onUpdateMedication={handleUpdateMedication}
+                onRemoveMedication={handleRemoveMedication}
+                isBilingual={advice.isBilingual}
+              />
 
-          {/* Section 8: Advice, Red Flags & Bilingual Instructions */}
-          <AdviceSection
-            advice={advice}
-            onChangeAdvice={setAdvice}
-          />
+              {/* Section 7: Lab Orders Catalogue */}
+              <LabOrdersSection
+                labOrders={labOrders}
+                onAddLabOrder={handleAddLabOrder}
+                onRemoveLabOrder={handleRemoveLabOrder}
+                onToggleLabTest={handleToggleLabTest}
+              />
+
+              {/* Section 8: Advice, Red Flags & Bilingual Instructions */}
+              <AdviceSection
+                advice={advice}
+                onChangeAdvice={setAdvice}
+              />
+            </div>
+
+            {/* Right Column: Docked Live A4 Preview (5 of 12 columns) */}
+            <div
+              className={`xl:col-span-5 xl:sticky xl:top-20 xl:self-start xl:max-h-[calc(100vh-6.5rem)] ${
+                mobileTab === 'form' ? 'hidden xl:block' : 'block'
+              }`}
+            >
+              <LiveA4Preview
+                doctorHeader={doctorHeader}
+                patient={patient}
+                clinical={clinical}
+                medications={medications}
+                labOrders={labOrders}
+                advice={advice}
+              />
+            </div>
+          </div>
         </main>
       </div>
 

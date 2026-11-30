@@ -1,8 +1,10 @@
 export interface PatientDetails {
   id?: string;
+  uhid?: string;
   fullName: string;
   age: string;
   sex: 'Male' | 'Female' | 'Other' | '';
+  occupation?: string;
   phoneNumber: string;
   address: string;
   visitDate: string;

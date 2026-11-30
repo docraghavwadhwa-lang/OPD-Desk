@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Clock, TrendingUp, AlertTriangle, ShieldCheck, Edit3 } from 'lucide-react';
 import { ChiefComplaintItem, MicroHopi } from '../types/clinical';
 import { COMMON_COMPLAINTS } from '../data/clinicalPresets';
@@ -9,20 +9,43 @@ interface MicroHopiSectionProps {
   onChangeHopi: (complaintName: string, field: keyof MicroHopi, value: string) => void;
 }
 
+const DURATION_PRESETS = [
+  '1 day',
+  '2 days',
+  '3 days',
+  '5 days',
+  '7 days',
+  '10 days',
+  '2 weeks',
+  '1 month',
+];
+
+const ONSET_PRESETS = [
+  'Sudden',
+  'Acute',
+  'Subacute',
+  'Gradual / Insidious',
+  'Intermittent / Episodic',
+  'Progressive',
+  'Others, please specify',
+];
+
 export const MicroHopiSection: React.FC<MicroHopiSectionProps> = ({
   selectedComplaints,
   microHopiState,
   onChangeHopi,
 }) => {
+  const [customOnsetMap, setCustomOnsetMap] = useState<Record<string, string>>({});
+
   if (selectedComplaints.length === 0) {
     return null;
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4 animate-fade-in">
+    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4 animate-fade-in">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold">
+          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
             3
           </div>
           <div>
@@ -30,7 +53,7 @@ export const MicroHopiSection: React.FC<MicroHopiSectionProps> = ({
               Concise Micro-HOPI (History of Present Illness)
             </h2>
             <p className="text-[11px] text-slate-500">
-              Compact qualifiers per complaint (Duration, Onset, Aggravating, Relieving) compiled without long narrative prose
+              Structured qualifiers per symptom (Duration, Onset / Course, Aggravating, Relieving) with clean non-colliding layout
             </p>
           </div>
         </div>
@@ -51,96 +74,123 @@ export const MicroHopiSection: React.FC<MicroHopiSectionProps> = ({
             (c) => c.name.toLowerCase() === complaint.name.toLowerCase()
           );
 
+          const isCustomOnset = ONSET_PRESETS.includes(hopi.onsetCourse)
+            ? hopi.onsetCourse === 'Others, please specify'
+            : hopi.onsetCourse !== '' && !ONSET_PRESETS.slice(0, 6).includes(hopi.onsetCourse);
+
+          const handleOnsetSelect = (val: string) => {
+            if (val === 'Others, please specify') {
+              onChangeHopi(complaint.name, 'onsetCourse', customOnsetMap[complaint.name] || '');
+            } else {
+              onChangeHopi(complaint.name, 'onsetCourse', val);
+            }
+          };
+
+          const handleCustomOnsetChange = (val: string) => {
+            setCustomOnsetMap((prev) => ({ ...prev, [complaint.name]: val }));
+            onChangeHopi(complaint.name, 'onsetCourse', val);
+          };
+
+          const currentOnsetSelectValue = ONSET_PRESETS.slice(0, 6).includes(hopi.onsetCourse)
+            ? hopi.onsetCourse
+            : hopi.onsetCourse
+            ? 'Others, please specify'
+            : '';
+
           return (
             <div
               key={complaint.name}
-              className="p-4 rounded-xl border border-sky-100 bg-slate-50/50 space-y-3"
+              className="p-4 rounded-xl border border-[#d1f0f4] bg-[#f1fbfd]/30 space-y-3"
             >
               <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
-                <span className="text-xs font-bold text-sky-800 uppercase tracking-wide">
-                  Micro-HOPI for: {complaint.name}
+                <span className="text-xs font-bold text-[#013c44] uppercase tracking-wide">
+                  Micro-HOPI: {complaint.name}
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono">Structured Compact Qualifiers</span>
+                <span className="text-[10px] text-slate-400 font-mono">Structured Qualifiers</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 {/* 1. Duration / Since */}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-sky-600" /> Duration / Since
+                    <Clock className="w-3 h-3 text-[#4ba09f]" /> Duration / Since
                   </label>
                   <input
                     type="text"
                     value={hopi.duration}
                     onChange={(e) => onChangeHopi(complaint.name, 'duration', e.target.value)}
-                    placeholder="e.g. 3 days / 1 week"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white"
+                    placeholder="e.g. 3 days"
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white"
                   />
-                  {preset?.hopiDefaults?.durationSuggestions && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {preset.hopiDefaults.durationSuggestions.map((sugg) => (
-                        <button
-                          key={sugg}
-                          type="button"
-                          onClick={() => onChangeHopi(complaint.name, 'duration', sugg)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 hover:bg-sky-100 text-slate-700 transition-colors"
-                        >
-                          {sugg}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {DURATION_PRESETS.map((dur) => (
+                      <button
+                        key={dur}
+                        type="button"
+                        onClick={() => onChangeHopi(complaint.name, 'duration', dur)}
+                        className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+                          hopi.duration === dur
+                            ? 'bg-[#013c44] text-white font-semibold'
+                            : 'bg-slate-100 hover:bg-[#e0f2f5] text-slate-700'
+                        }`}
+                      >
+                        {dur}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {/* 2. Onset / Course */}
+                {/* 2. Onset / Course Dropdown Select */}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3 text-sky-600" /> Onset / Course
+                    <TrendingUp className="w-3 h-3 text-[#4ba09f]" /> Onset / Course
                   </label>
-                  <input
-                    type="text"
-                    value={hopi.onsetCourse}
-                    onChange={(e) => onChangeHopi(complaint.name, 'onsetCourse', e.target.value)}
-                    placeholder="e.g. Acute, gradual, episodic"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white"
-                  />
-                  {preset?.hopiDefaults?.onsetSuggestions && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {preset.hopiDefaults.onsetSuggestions.slice(0, 2).map((sugg) => (
-                        <button
-                          key={sugg}
-                          type="button"
-                          onClick={() => onChangeHopi(complaint.name, 'onsetCourse', sugg)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 hover:bg-sky-100 text-slate-700 transition-colors truncate max-w-full"
-                          title={sugg}
-                        >
-                          {sugg}
-                        </button>
-                      ))}
-                    </div>
+                  <select
+                    value={currentOnsetSelectValue}
+                    onChange={(e) => handleOnsetSelect(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white text-slate-800"
+                  >
+                    <option value="">Select Onset / Course</option>
+                    {ONSET_PRESETS.map((onset) => (
+                      <option key={onset} value={onset}>
+                        {onset}
+                      </option>
+                    ))}
+                  </select>
+
+                  {/* If "Others, please specify" or custom value, show input */}
+                  {(isCustomOnset || currentOnsetSelectValue === 'Others, please specify') && (
+                    <input
+                      type="text"
+                      value={hopi.onsetCourse}
+                      onChange={(e) => handleCustomOnsetChange(e.target.value)}
+                      placeholder="Specify custom onset / course..."
+                      className="w-full mt-1.5 px-2.5 py-1 text-xs border border-[#4ba09f] rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white"
+                      autoFocus
+                    />
                   )}
                 </div>
 
                 {/* 3. Aggravating Factors */}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3 text-amber-600" /> Aggravating Factors
+                    <AlertTriangle className="w-3 h-3 text-slate-500" /> Aggravating Factors
                   </label>
                   <input
                     type="text"
                     value={hopi.aggravating}
                     onChange={(e) => onChangeHopi(complaint.name, 'aggravating', e.target.value)}
-                    placeholder="e.g. Movement, food, night"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white"
+                    placeholder="e.g. Exertion, food, night"
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white"
                   />
                   {preset?.hopiDefaults?.aggravatingSuggestions && (
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {preset.hopiDefaults.aggravatingSuggestions.map((sugg) => (
                         <button
                           key={sugg}
                           type="button"
                           onClick={() => onChangeHopi(complaint.name, 'aggravating', sugg)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 hover:bg-sky-100 text-slate-700 transition-colors"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-[#e0f2f5] text-slate-700 transition-colors"
                         >
                           {sugg}
                         </button>
@@ -152,23 +202,23 @@ export const MicroHopiSection: React.FC<MicroHopiSectionProps> = ({
                 {/* 4. Relieving Factors */}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-emerald-600" /> Relieving Factors
+                    <ShieldCheck className="w-3 h-3 text-slate-500" /> Relieving Factors
                   </label>
                   <input
                     type="text"
                     value={hopi.relieving}
                     onChange={(e) => onChangeHopi(complaint.name, 'relieving', e.target.value)}
-                    placeholder="e.g. Rest, paracetamol, fluids"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white"
+                    placeholder="e.g. Rest, medication, fluids"
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white"
                   />
                   {preset?.hopiDefaults?.relievingSuggestions && (
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       {preset.hopiDefaults.relievingSuggestions.map((sugg) => (
                         <button
                           key={sugg}
                           type="button"
                           onClick={() => onChangeHopi(complaint.name, 'relieving', sugg)}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 hover:bg-sky-100 text-slate-700 transition-colors"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-[#e0f2f5] text-slate-700 transition-colors"
                         >
                           {sugg}
                         </button>
@@ -186,7 +236,7 @@ export const MicroHopiSection: React.FC<MicroHopiSectionProps> = ({
                   value={hopi.others}
                   onChange={(e) => onChangeHopi(complaint.name, 'others', e.target.value)}
                   placeholder={`Others, please specify additional HOPI note for ${complaint.name}...`}
-                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-sky-500 bg-white placeholder:text-slate-400"
+                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-[#4ba09f] bg-white placeholder:text-slate-400"
                 />
               </div>
             </div>

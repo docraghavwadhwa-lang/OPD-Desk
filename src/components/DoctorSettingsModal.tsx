@@ -31,11 +31,11 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100">
-        <div className="px-6 py-4 bg-gradient-to-r from-sky-600 to-sky-700 text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#013c44] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-sky-200" />
+            <Building2 className="w-5 h-5 text-[#4ba09f]" />
             <h2 className="text-base font-semibold">Doctor & Clinic Header Settings</h2>
           </div>
           <button
@@ -48,7 +48,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
           <p className="text-xs text-slate-500">
-            These details persist across sessions and appear on all generated A4 PDFs (OPD Case Sheet, Prescription Slip, Lab Orders) per Indian NMC standards.
+            These clinic particulars persist across visits and appear on the Live Preview and all exported A4 documents.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -62,7 +62,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.doctorName}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
                 placeholder="e.g. Dr. Raghav Wadhwa"
               />
             </div>
@@ -77,24 +77,27 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.qualifications}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
                 placeholder="e.g. MBBS, MD (Medicine)"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                State / NMC Reg. No *
+              <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                <span>State / NMC Reg. No</span>
+                <span className="text-[10px] text-slate-400 font-normal">Optional</span>
               </label>
               <input
                 type="text"
                 name="registrationNumber"
-                value={formData.registrationNumber}
+                value={formData.registrationNumber || ''}
                 onChange={handleChange}
-                required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-                placeholder="e.g. DMC/R/12345"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                placeholder="Leave blank to hide Reg. No"
               />
+              <span className="text-[10px] text-slate-400 block mt-0.5">
+                If left blank, "Reg. No:" will be completely hidden from all PDFs.
+              </span>
             </div>
 
             <div className="sm:col-span-2">
@@ -107,7 +110,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.clinicName}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
                 placeholder="e.g. Aarogya Clinic & Diagnostics"
               />
             </div>
@@ -122,7 +125,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 onChange={handleChange}
                 rows={2}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
                 placeholder="e.g. 123 Healthcare Boulevard, Medical Enclave, New Delhi - 110001"
               />
             </div>
@@ -137,14 +140,14 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.contactNumber}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
                 placeholder="+91 98765 43210"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                OPD Timings *
+                OPD Timings * (Single Line)
               </label>
               <input
                 type="text"
@@ -152,8 +155,8 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.opdTimings}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-                placeholder="09:00 AM - 01:00 PM, 05:00 PM - 08:00 PM"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                placeholder="Mon - Sat: 09:00 AM - 01:00 PM, 05:00 PM - 08:00 PM"
               />
             </div>
           </div>
@@ -168,7 +171,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg shadow-sm transition-colors"
             >
               <Save className="w-4 h-4" />
               Save Details

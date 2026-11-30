@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { User, Phone, MapPin, AlertCircle, Search, RefreshCw } from 'lucide-react';
+import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash } from 'lucide-react';
 import { PatientDetails } from '../types/patient';
-import { lookupPatientByPhone } from '../utils/storage';
+import { lookupPatientByPhone, generateNextUhid } from '../utils/storage';
 
 interface PatientSectionProps {
   patient: PatientDetails;
@@ -35,14 +35,16 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         onChange({
           ...patient,
           id: match.id,
+          uhid: match.uhid || patient.uhid || generateNextUhid(),
           fullName: match.fullName,
           age: match.age,
           sex: match.sex,
+          occupation: match.occupation || '',
           address: match.address,
           knownAllergies: match.knownAllergies || 'NKDA',
           visitType: 'Follow-up',
         });
-        setLookupMessage(`Returning patient record found: ${match.fullName}`);
+        setLookupMessage(`Returning patient found: ${match.fullName} (${match.uhid || 'UHID Attached'})`);
       }
     } finally {
       setIsSearchingPhone(false);
@@ -50,47 +52,59 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold">
+          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
             1
           </div>
-          <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-            Patient Demographics & Particulars
-          </h2>
-          <span className="text-[11px] text-slate-500 font-medium">
-            (Required per Indian Medico-Legal Prescription Standards)
-          </span>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+              Patient Particulars & Demographics
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Indian Medico-Legal standard particulars (UHID, Age/Sex, Occupation, Phone, Address, Allergies)
+            </p>
+          </div>
         </div>
 
-        <button
-          onClick={onClear}
-          type="button"
-          className="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-100 transition-colors"
-          title="Reset patient form"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>New Patient</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {/* UHID Pill */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f1fbfd] border border-[#d1f0f4] text-[#013c44]">
+            <Hash className="w-3.5 h-3.5 opacity-70" />
+            <span className="text-[11px] font-mono font-bold tracking-wide">
+              {patient.uhid || 'UHID-2026-0001'}
+            </span>
+          </div>
+
+          <button
+            onClick={onClear}
+            type="button"
+            className="text-xs text-slate-600 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
+            title="Reset patient form and generate new UHID"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>New Patient</span>
+          </button>
+        </div>
       </div>
 
       {lookupMessage && (
-        <div className="text-xs px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg flex items-center gap-2 animate-fade-in">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        <div className="text-xs px-3 py-2 bg-teal-50 text-teal-900 border border-teal-200 rounded-lg flex items-center gap-2 animate-fade-in">
+          <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
           {lookupMessage}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
-        {/* Phone Number with quick lookup */}
+        {/* Phone Number with lookup */}
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <Phone className="w-3 h-3 text-sky-600" /> Phone Number (Follow-up Lookup)
+              <Phone className="w-3 h-3 text-[#4ba09f]" /> Phone Number (Auto-Lookup)
             </span>
             {isSearchingPhone && (
-              <span className="text-[10px] text-sky-600 flex items-center gap-1">
+              <span className="text-[10px] text-[#013c44] flex items-center gap-1">
                 <Search className="w-3 h-3 animate-spin" /> Looking up...
               </span>
             )}
@@ -102,14 +116,14 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             onBlur={handlePhoneBlur}
             placeholder="e.g. 9876543210"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 font-mono"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-mono bg-white"
           />
         </div>
 
         {/* Full Name */}
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <User className="w-3 h-3 text-sky-600" /> Patient Full Name *
+            <User className="w-3 h-3 text-[#4ba09f]" /> Patient Full Name *
           </label>
           <input
             type="text"
@@ -118,7 +132,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             placeholder="e.g. Rajesh Kumar"
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 font-medium"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white"
           />
         </div>
 
@@ -134,7 +148,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             placeholder="45"
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           />
         </div>
 
@@ -148,7 +162,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             value={patient.sex}
             onChange={handleInputChange}
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           >
             <option value="">Select</option>
             <option value="Male">Male</option>
@@ -157,17 +171,32 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           </select>
         </div>
 
+        {/* Occupation */}
+        <div className="md:col-span-2">
+          <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+            <Briefcase className="w-3 h-3 text-[#4ba09f]" /> Occupation
+          </label>
+          <input
+            type="text"
+            name="occupation"
+            value={patient.occupation || ''}
+            onChange={handleInputChange}
+            placeholder="e.g. Teacher, Civil Engineer, Homemaker"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+          />
+        </div>
+
         {/* Visit Date */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Visit Date
+            Consultation Date
           </label>
           <input
             type="date"
             name="visitDate"
             value={patient.visitDate}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           />
         </div>
 
@@ -180,41 +209,42 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             name="visitType"
             value={patient.visitType}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-white font-medium"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
           >
             <option value="New">New Visit</option>
             <option value="Follow-up">Follow-up</option>
           </select>
         </div>
 
-        {/* Address (Mandatory for Indian Prescription Compliance) */}
+        {/* Address */}
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-sky-600" /> Patient Address *
+            <MapPin className="w-3 h-3 text-[#4ba09f]" /> Patient Address *
           </label>
           <input
             type="text"
             name="address"
             value={patient.address}
             onChange={handleInputChange}
-            placeholder="e.g. H.No 42, Sector 15, Rohini, Delhi"
+            placeholder="e.g. Sector 15, Rohini, New Delhi"
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           />
         </div>
 
         {/* Known Drug Allergies */}
-        <div className="md:col-span-2">
+        <div className="md:col-span-6">
           <div className="flex items-center justify-between mb-1">
             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <AlertCircle className="w-3 h-3 text-rose-600" /> Known Drug Allergies
+              <AlertCircle className="w-3.5 h-3.5 text-[#013c44]" />
+              <span>Known Drug Allergies (NKDA or specific drugs)</span>
             </label>
             <button
               type="button"
               onClick={() => onChange({ ...patient, knownAllergies: 'NKDA' })}
-              className="text-[10px] text-sky-700 hover:underline font-semibold"
+              className="text-[11px] text-[#013c44] hover:underline font-semibold"
             >
-              Set NKDA (No Known Allergies)
+              Set NKDA (No Known Drug Allergies)
             </button>
           </div>
           <input
@@ -222,8 +252,8 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             name="knownAllergies"
             value={patient.knownAllergies}
             onChange={handleInputChange}
-            placeholder="NKDA or specify (e.g. Penicillin, Sulfa)"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+            placeholder="NKDA or specify (e.g. Penicillin, Sulfa, NSAIDs)"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           />
         </div>
       </div>
