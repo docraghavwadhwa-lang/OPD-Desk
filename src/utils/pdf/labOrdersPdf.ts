@@ -3,7 +3,17 @@ import autoTable from 'jspdf-autotable';
 import { DoctorHeader } from '../../types/doctor';
 import { PatientDetails } from '../../types/patient';
 import { LabOrderItem, LabDepartment } from '../../types/labs';
-import { drawHeader, drawPatientBanner, drawDoctorSignatureBox, drawFooter, MARGIN_LEFT, MARGIN_RIGHT, CONTENT_WIDTH, A4_HEIGHT } from './pdfBase';
+import {
+  drawHeader,
+  drawPatientBanner,
+  drawSectionHeader,
+  drawDoctorSignatureBox,
+  drawFooter,
+  MARGIN_LEFT,
+  MARGIN_RIGHT,
+  CONTENT_WIDTH,
+  A4_HEIGHT
+} from './pdfBase';
 
 export const generateLabOrdersPdf = (
   doctorHeader: DoctorHeader,
@@ -12,39 +22,42 @@ export const generateLabOrdersPdf = (
   provisionalDiagnosis: string = ''
 ): jsPDF => {
   const doc = new jsPDF('p', 'mm', 'a4');
-  let currentY = drawHeader(doc, doctorHeader, 'LABORATORY INVESTIGATION REQUISITION');
+  let currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS', patient.visitDate);
   currentY = drawPatientBanner(doc, patient, currentY);
 
-  // Provisional Diagnosis / Clinical Indication banner
-  if (provisionalDiagnosis) {
-    doc.setFillColor(241, 245, 249);
-    doc.roundedRect(MARGIN_LEFT, currentY, CONTENT_WIDTH, 7, 1, 1, 'F');
+  const checkPageBreak = (neededSpace: number) => {
+    if (currentY + neededSpace > A4_HEIGHT - 38) {
+      doc.addPage();
+      currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS (CONT.)', patient.visitDate);
+      currentY = drawPatientBanner(doc, patient, currentY);
+    }
+  };
+
+  // Brief history / Clinical Indication / Diagnosis banner
+  if (provisionalDiagnosis && provisionalDiagnosis.trim() !== '') {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Clinical Indication / Provisional Diagnosis:', MARGIN_LEFT + 2, currentY + 1);
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.setTextColor(2, 132, 199);
-    doc.text('Clinical Indication / Provisional Diagnosis: ', MARGIN_LEFT + 3, currentY + 4.8);
-    doc.setFont('helvetica', 'normal');
     doc.setTextColor(15, 23, 42);
-    doc.text(provisionalDiagnosis, MARGIN_LEFT + 65, currentY + 4.8);
-    currentY += 11;
+    const splitDiag = doc.splitTextToSize(provisionalDiagnosis, CONTENT_WIDTH - 65);
+    doc.text(splitDiag, MARGIN_LEFT + 65, currentY + 1);
+    currentY += Math.max(splitDiag.length * 3.8, 5) + 3;
   } else {
-    currentY += 4;
+    currentY += 2;
   }
 
-  // Department groupings
-  const departments: LabDepartment[] = ['Biochemistry', 'Pathology', 'Microbiology'];
+  // Department groupings: Biochemistry, Pathology, Microbiology, and Others
+  const standardDepts: LabDepartment[] = ['Biochemistry', 'Pathology', 'Microbiology'];
 
-  departments.forEach((dept) => {
-    const deptOrders = labOrders.filter(order => order.department === dept);
+  standardDepts.forEach((dept) => {
+    const deptOrders = labOrders.filter((order) => order.department === dept);
     if (deptOrders.length > 0) {
-      // Department header
-      doc.setFillColor(2, 132, 199);
-      doc.rect(MARGIN_LEFT, currentY, CONTENT_WIDTH, 6, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(255, 255, 255);
-      doc.text(`DEPARTMENT OF ${dept.toUpperCase()}`, MARGIN_LEFT + 4, currentY + 4.3);
-      currentY += 7;
+      checkPageBreak(25);
+      currentY = drawSectionHeader(doc, `Department of ${dept}`, currentY);
 
       const rows = deptOrders.map((order, idx) => [
         `${idx + 1}.`,
@@ -55,56 +68,118 @@ export const generateLabOrdersPdf = (
 
       autoTable(doc, {
         startY: currentY,
-        head: [['#', 'Test Requisition Name', 'Category', 'Special Clinical Instructions']],
+        head: [['#', 'Test Requisition Name', 'Category', 'Special Clinical Notes']],
         body: rows,
-        theme: 'grid',
+        theme: 'plain',
         headStyles: {
-          fillColor: [248, 250, 252],
-          textColor: [71, 85, 105],
-          fontSize: 8,
-          fontStyle: 'bold'
-        },
-        styles: {
-          fontSize: 8,
-          cellPadding: 2,
-          textColor: [15, 23, 42],
+          fillColor: [248, 250, 252], // soft light tint
+          textColor: [30, 41, 59],
+          fontSize: 7.5,
+          fontStyle: 'bold',
           lineColor: [226, 232, 240],
           lineWidth: 0.2
+        },
+        styles: {
+          fontSize: 7.5,
+          cellPadding: 2,
+          textColor: [15, 23, 42],
+          lineColor: [241, 245, 249],
+          lineWidth: 0.15
         },
         columnStyles: {
           0: { cellWidth: 10, halign: 'center' },
           1: { cellWidth: 80, fontStyle: 'bold' },
           2: { cellWidth: 45 },
-          3: { cellWidth: 45 }
+          3: { cellWidth: 47 }
         },
         margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT }
       });
 
-      currentY = (doc as any).lastAutoTable.finalY + 6;
+      currentY = (doc as any).lastAutoTable.finalY + 5;
     }
   });
 
-  // Fasting / Patient preparation guidelines note
-  if (currentY < A4_HEIGHT - 60) {
-    doc.setFillColor(254, 243, 199); // Amber-100
-    doc.setDrawColor(245, 158, 11);
-    doc.roundedRect(MARGIN_LEFT, currentY, CONTENT_WIDTH, 14, 1, 1, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(180, 83, 9);
-    doc.text('Important Patient Pre-requisites & Instructions:', MARGIN_LEFT + 3, currentY + 4.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(146, 64, 14);
-    doc.text('• For Fasting Blood Sugar (FBS) & Lipid Profile: 10 to 12 hours of overnight fasting is mandatory (water permitted).', MARGIN_LEFT + 3, currentY + 8.5);
-    doc.text('• For Urine Routine / Culture: Collect clean-catch midstream morning sample in sterile container provided by lab.', MARGIN_LEFT + 3, currentY + 12);
+  // Custom "Others" entries not under the standard 3 departments
+  const customOrders = labOrders.filter(
+    (order) => !standardDepts.includes(order.department as LabDepartment)
+  );
+  if (customOrders.length > 0) {
+    checkPageBreak(25);
+    currentY = drawSectionHeader(doc, 'Other Diagnostic & Imaging Investigations', currentY);
+
+    const rows = customOrders.map((order, idx) => [
+      `${idx + 1}.`,
+      order.testName,
+      order.category || 'Specialized',
+      order.notes || 'Routine'
+    ]);
+
+    autoTable(doc, {
+      startY: currentY,
+      head: [['#', 'Investigation Name', 'Category', 'Clinical Notes']],
+      body: rows,
+      theme: 'plain',
+      headStyles: {
+        fillColor: [248, 250, 252],
+        textColor: [30, 41, 59],
+        fontSize: 7.5,
+        fontStyle: 'bold',
+        lineColor: [226, 232, 240],
+        lineWidth: 0.2
+      },
+      styles: {
+        fontSize: 7.5,
+        cellPadding: 2,
+        textColor: [15, 23, 42],
+        lineColor: [241, 245, 249],
+        lineWidth: 0.15
+      },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 80, fontStyle: 'bold' },
+        2: { cellWidth: 45 },
+        3: { cellWidth: 47 }
+      },
+      margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT }
+    });
+
+    currentY = (doc as any).lastAutoTable.finalY + 5;
   }
 
-  // Doctor Signature Box
+  // Fasting / Patient Preparation Instructions
+  checkPageBreak(22);
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(MARGIN_LEFT, currentY, CONTENT_WIDTH, 14, 0.8, 0.8, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(30, 41, 59);
+  doc.text('Important Specimen Collection & Patient Pre-requisites:', MARGIN_LEFT + 3, currentY + 4.2);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    '• For Fasting Blood Sugar (FBS) & Lipid Profile: 10-12 hours of overnight fasting is mandatory (plain water permitted).',
+    MARGIN_LEFT + 3,
+    currentY + 8
+  );
+  doc.text(
+    '• For Urine Routine & Culture: Clean-catch midstream morning sample in sterile container provided by the laboratory.',
+    MARGIN_LEFT + 3,
+    currentY + 11.5
+  );
+
+  // Position signature block cleanly near the bottom without floating awkwardly mid-page
   drawDoctorSignatureBox(doc, doctorHeader, A4_HEIGHT - 36);
 
-  // Footer
-  drawFooter(doc, 1, 1);
+  // Footer on all pages
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    drawFooter(doc, i, totalPages);
+  }
 
   return doc;
 };
