@@ -85,16 +85,19 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
     .filter(([_, status]) => status === 'no')
     .map(([item]) => item);
 
-  // Systemic exam findings (only explicitly entered findings appear)
+  // Systemic exam findings (if specific systems are not filled, default to standard normal clinical findings)
   const v = clinical.vitalsAndExam || ({} as any);
-  const examItems = [
-    v.cvs ? `CVS: ${v.cvs}` : null,
-    v.rs ? `RS: ${v.rs}` : null,
-    v.pa ? `P/A: ${v.pa}` : null,
-    v.cns ? `CNS: ${v.cns}` : null,
-    v.examOthers ? `Other Exam: ${v.examOthers}` : null,
-    v.generalExamNotes ? `General Notes: ${v.generalExamNotes}` : null,
-  ].filter(Boolean);
+  const cvsFinding = v.cvs?.trim() || 'S1, S2 heard, no murmurs';
+  const rsFinding = v.rs?.trim() || 'Bilateral vesicular breath sounds (NVBS), clear';
+  const paFinding = v.pa?.trim() || 'Soft, non-tender, no organomegaly';
+  const cnsFinding = v.cns?.trim() || 'Conscious, oriented, no focal deficit';
+
+  const examGrid = [
+    { label: 'CVS', value: cvsFinding },
+    { label: 'RS', value: rsFinding },
+    { label: 'P/A', value: paFinding },
+    { label: 'CNS', value: cnsFinding },
+  ];
 
   // Working diagnosis
   const diagnoses = [
@@ -181,39 +184,39 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           style={{ backgroundColor: '#f1fbfd' }}
         >
           {/* Row 1: Patient Name, UHID, Age/Sex, Visit Type */}
-          <div className="grid grid-cols-12 gap-x-6 items-center">
-            <div className="col-span-4 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+          <div className="grid grid-cols-4 gap-x-5 items-center">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 PATIENT NAME
               </span>
-              <span className="text-[11px] font-bold text-[#013c44] tracking-wide truncate leading-tight">
+              <span className="text-[10.5px] font-bold text-[#013c44] tracking-wide truncate leading-normal">
                 {patient.fullName ? patient.fullName.toUpperCase() : 'ANONYMOUS'}
               </span>
             </div>
 
-            <div className="col-span-3 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 UHID
               </span>
-              <span className="text-[10px] font-mono font-bold text-[#013c44] leading-tight">
+              <span className="text-[10px] font-mono font-bold text-[#013c44] leading-normal">
                 {patient.uhid || '—'}
               </span>
             </div>
 
-            <div className="col-span-3 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 AGE / SEX
               </span>
-              <span className="text-[10px] font-semibold text-[#1e293b] leading-tight">
+              <span className="text-[10px] font-semibold text-[#1e293b] leading-normal">
                 {patient.age ? `${patient.age} Y` : '—'} / {patient.sex || '—'}
               </span>
             </div>
 
-            <div className="col-span-2 flex flex-col justify-center items-end text-right">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center items-end text-right">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 VISIT TYPE
               </span>
-              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-[8.5px] font-bold bg-[#013c44] text-white leading-none">
+              <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-[8.5px] font-bold bg-[#013c44] text-white leading-normal">
                 {patient.visitType || 'New'}
               </span>
             </div>
@@ -222,40 +225,40 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           {/* Hairline Divider between Row 1 and Row 2 */}
           <div className="border-t border-[#d1f0f4]/80 my-2"></div>
 
-          {/* Row 2: Phone, Occupation, Address, Allergies */}
-          <div className="grid grid-cols-12 gap-x-6 items-center">
-            <div className="col-span-3 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+          {/* Row 2: Phone, Occupation, Address, Allergies (aligned with Row 1) */}
+          <div className="grid grid-cols-4 gap-x-5 items-center">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 PHONE
               </span>
-              <span className="text-[9.5px] font-mono text-[#1e293b] leading-tight">
+              <span className="text-[9.5px] font-mono text-[#1e293b] leading-normal">
                 {patient.phoneNumber || '—'}
               </span>
             </div>
 
-            <div className="col-span-3 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 OCCUPATION
               </span>
-              <span className="text-[9.5px] text-[#1e293b] truncate leading-tight">
+              <span className="text-[9.5px] text-[#1e293b] truncate leading-normal">
                 {patient.occupation || '—'}
               </span>
             </div>
 
-            <div className="col-span-3 flex flex-col justify-center">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 ADDRESS
               </span>
-              <span className="text-[9.5px] text-[#1e293b] truncate leading-tight">
+              <span className="text-[9.5px] text-[#1e293b] truncate leading-normal">
                 {patient.address || '—'}
               </span>
             </div>
 
-            <div className="col-span-3 flex flex-col justify-center items-end text-right">
-              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-none mb-1">
+            <div className="flex flex-col justify-center items-end text-right">
+              <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5">
                 ALLERGIES
               </span>
-              <div className="leading-tight">
+              <div className="leading-normal">
                 {hasAllergies ? (
                   <span className="text-[9px] font-bold text-[#013c44] inline-flex items-center gap-1 justify-end">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#013c44] shrink-0"></span>
@@ -432,17 +435,25 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 )}
               </div>
 
-              {/* Explicitly Entered Examination Findings Only */}
-              {examItems.length > 0 && (
-                <div className="text-[9px] text-[#1e293b] pt-1 grid grid-cols-2 gap-x-4 gap-y-0.5">
-                  {examItems.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-1">
-                      <span className="text-[#4ba09f] font-bold">•</span>
-                      <span>{item}</span>
+              {/* Systemic Examination Findings (Always shows entered findings or standard normal findings) */}
+              <div className="pt-1.5 border-t border-[#013c44]/10">
+                <div className="text-[8px] font-bold text-[#64748b] uppercase tracking-wider mb-1">
+                  Systemic Examination:
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[9px] text-[#1e293b]">
+                  {examGrid.map((item) => (
+                    <div key={item.label} className="flex items-start gap-1 leading-normal">
+                      <span className="font-bold text-[#013c44]">{item.label}:</span>
+                      <span>{item.value}</span>
                     </div>
                   ))}
                 </div>
-              )}
+                {v.examOthers && (
+                  <div className="text-[8.5px] text-[#1e293b] pt-1 leading-normal">
+                    <span className="font-bold text-[#013c44]">General / Other:</span> {v.examOthers}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Provisional / Working Diagnosis */}
@@ -467,11 +478,11 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   <table className="w-full text-left text-[9.5px]">
                     <thead className="bg-[#f1fbfd] text-[#013c44] font-bold border-b border-[#d1f0f4]">
                       <tr>
-                        <th className="p-2 align-middle text-left font-bold">Generic Medicine</th>
-                        <th className="p-2 align-middle text-left font-bold">Form & Strength</th>
-                        <th className="p-2 align-middle text-left font-bold">Freq & Timing</th>
-                        <th className="p-2 align-middle text-center font-bold">Duration</th>
-                        <th className="p-2 align-middle text-center font-bold">Total Qty</th>
+                        <th className="w-[36%] p-2 align-middle text-left font-bold">Generic Medicine</th>
+                        <th className="w-[18%] p-2 align-middle text-left font-bold">Form & Strength</th>
+                        <th className="w-[26%] p-2 align-middle text-left font-bold">Freq & Timing</th>
+                        <th className="w-[10%] p-2 align-middle text-center font-bold">Duration</th>
+                        <th className="w-[10%] p-2 align-middle text-center font-bold">Total Qty</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -479,7 +490,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                         const hinTiming = TIMING_TRANSLATIONS[m.timing];
                         return (
                           <tr key={m.id} className="hover:bg-slate-50/50">
-                            <td className="p-2 align-middle text-left">
+                            <td className="w-[36%] p-2 align-middle text-left">
                               <div className="font-bold text-[#1e293b] text-[9.5px] uppercase tracking-wide leading-tight">
                                 {m.genericName}
                               </div>
@@ -489,13 +500,13 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="p-2 align-middle text-left">
-                              <span className="font-semibold text-[9.5px]">{m.dosageForm}</span>
+                            <td className="w-[18%] p-2 align-middle text-left">
+                              <span className="font-semibold text-[9.5px]">{m.dosageForm || '—'}</span>
                               {m.strength && (
-                                <span className="font-mono text-[#64748b] text-[9px]"> {m.strength}</span>
+                                <span className="font-mono text-[#64748b] text-[8.5px]"> {m.strength}</span>
                               )}
                             </td>
-                            <td className="p-2 align-middle text-left">
+                            <td className="w-[26%] p-2 align-middle text-left">
                               <div className="font-mono font-bold text-[#013c44] text-[10px] leading-tight">
                                 {m.frequency}
                               </div>
@@ -508,10 +519,10 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="p-2 align-middle text-center font-medium text-[#1e293b] text-[9.5px]">
+                            <td className="w-[10%] p-2 align-middle text-center font-medium text-[#1e293b] text-[9.5px]">
                               {m.duration}
                             </td>
-                            <td className="p-2 align-middle text-center font-mono font-bold text-[#013c44] text-[9.5px]">
+                            <td className="w-[10%] p-2 align-middle text-center font-mono font-bold text-[#013c44] text-[9.5px]">
                               {m.totalQuantity}
                             </td>
                           </tr>
@@ -534,15 +545,15 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     const tests = labOrders.filter((o) => o.department === d);
                     if (tests.length === 0) return null;
                     return (
-                      <div key={d} className="rounded border border-slate-200 bg-slate-50/50 overflow-hidden">
-                        <div className="font-bold text-[#013c44] uppercase text-[8.5px] bg-[#f1fbfd] px-2 py-1 border-b border-[#d1f0f4]">
+                      <div key={d} className="rounded-md border border-[#d1f0f4] bg-[#f1fbfd]/50 p-2">
+                        <div className="font-bold text-[#013c44] uppercase text-[8.5px] border-b border-[#d1f0f4] pb-1 mb-1 tracking-wider">
                           {d}
                         </div>
-                        <div className="p-2 space-y-0.5">
+                        <div className="space-y-1">
                           {tests.map((t) => (
-                            <div key={t.id} className="text-[#1e293b] flex items-center gap-1">
-                              <span className="text-[#4ba09f] font-bold">•</span>
-                              <span className="truncate">{t.testName}</span>
+                            <div key={t.id} className="text-[#1e293b] flex items-start gap-1 leading-snug">
+                              <span className="text-[#4ba09f] font-bold leading-none mt-0.5">•</span>
+                              <span className="break-words font-medium">{t.testName}</span>
                             </div>
                           ))}
                         </div>
@@ -643,11 +654,11 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 <table className="w-full text-left text-[9.5px]">
                   <thead className="bg-[#f1fbfd] text-[#013c44] font-bold border-b border-[#d1f0f4]">
                     <tr>
-                      <th className="p-2 align-middle text-left font-bold">Generic Drug Name</th>
-                      <th className="p-2 align-middle text-left font-bold">Dosage Form</th>
-                      <th className="p-2 align-middle text-left font-bold">Frequency & Timing</th>
-                      <th className="p-2 align-middle text-center font-bold">Duration</th>
-                      <th className="p-2 align-middle text-center font-bold">Total Dispense</th>
+                      <th className="w-[36%] p-2 align-middle text-left font-bold">Generic Drug Name</th>
+                      <th className="w-[18%] p-2 align-middle text-left font-bold">Dosage Form</th>
+                      <th className="w-[26%] p-2 align-middle text-left font-bold">Frequency & Timing</th>
+                      <th className="w-[10%] p-2 align-middle text-center font-bold">Duration</th>
+                      <th className="w-[10%] p-2 align-middle text-center font-bold">Total Dispense</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -662,37 +673,37 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                         const hinTiming = TIMING_TRANSLATIONS[m.timing];
                         return (
                           <tr key={m.id} className="hover:bg-slate-50/50">
-                            <td className="p-2 align-middle text-left">
-                              <div className="font-bold text-[#1e293b] text-[10.5px] tracking-wide uppercase leading-tight">
+                            <td className="w-[36%] p-2 align-middle text-left">
+                              <div className="font-bold text-[#1e293b] text-[10px] tracking-wide uppercase leading-tight">
                                 {m.genericName}
                               </div>
                               {m.brandName && (
-                                <div className="text-[8.5px] text-[#64748b] leading-tight pt-0.5">
+                                <div className="text-[8px] text-[#64748b] leading-tight pt-0.5">
                                   Brand: {m.brandName}
                                 </div>
                               )}
                             </td>
-                            <td className="p-2 align-middle text-left">
-                              <span className="font-semibold text-[#1e293b]">{m.dosageForm}</span>
+                            <td className="w-[18%] p-2 align-middle text-left">
+                              <span className="font-semibold text-[#1e293b]">{m.dosageForm || '—'}</span>
                               {m.strength && (
-                                <span className="font-mono text-[#64748b] text-[9px]"> {m.strength}</span>
+                                <span className="font-mono text-[#64748b] text-[8.5px]"> {m.strength}</span>
                               )}
                             </td>
-                            <td className="p-2 align-middle text-left">
-                              <div className="font-mono font-bold text-[#013c44] text-[10.5px] leading-tight">
+                            <td className="w-[26%] p-2 align-middle text-left">
+                              <div className="font-mono font-bold text-[#013c44] text-[10px] leading-tight">
                                 {m.frequency}
                               </div>
-                              <div className="text-[#1e293b] text-[9px] leading-tight pt-0.5">{m.timing}</div>
+                              <div className="text-[#1e293b] text-[8.5px] leading-tight pt-0.5">{m.timing}</div>
                               {isBilingual && hinTiming && (
-                                <div className="text-[#013c44] text-[8.5px] font-devanagari leading-tight pt-0.5">
+                                <div className="text-[#013c44] text-[8px] font-devanagari leading-tight pt-0.5">
                                   ({hinTiming})
                                 </div>
                               )}
                             </td>
-                            <td className="p-2 align-middle font-medium text-[#1e293b] text-center">
+                            <td className="w-[10%] p-2 align-middle font-medium text-[#1e293b] text-center text-[9.5px]">
                               {m.duration}
                             </td>
-                            <td className="p-2 align-middle font-mono font-bold text-[#013c44] text-center text-[10px]">
+                            <td className="w-[10%] p-2 align-middle font-mono font-bold text-[#013c44] text-center text-[9.5px]">
                               {m.totalQuantity}
                             </td>
                           </tr>
@@ -847,9 +858,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       </div>
 
       {/* ========================================================
-          BOTTOM ANCHORED SECTION: SIGNATURE & CLINIC FOOTER
+          BOTTOM ANCHORED SECTION: SIGNATURE & MARGIN
           ======================================================== */}
-      <div className="mt-4 pt-2 space-y-3" style={{ breakInside: 'avoid' }}>
+      <div className="mt-4 pt-2 pb-6" style={{ breakInside: 'avoid' }}>
         {/* Doctor Physical Signature */}
         <div className="flex justify-end">
           <div className="w-52 text-right">
@@ -865,30 +876,6 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 Reg. No: {doctorHeader.registrationNumber}
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Crisp Minimalist Medical Footer Bar */}
-        <div className="pt-2 border-t border-[#013c44]/20 flex justify-between items-center text-[8px] text-[#64748b]">
-          <div className="flex items-center gap-1.5 truncate max-w-[130mm]">
-            <span className="font-semibold text-[#013c44]">
-              {doctorHeader.clinicName || 'OPD Healthcare Clinic'}
-            </span>
-            {doctorHeader.clinicAddress && (
-              <>
-                <span>•</span>
-                <span className="truncate">{doctorHeader.clinicAddress}</span>
-              </>
-            )}
-            {doctorHeader.contactNumber && (
-              <>
-                <span>•</span>
-                <span className="whitespace-nowrap">Ph: {doctorHeader.contactNumber}</span>
-              </>
-            )}
-          </div>
-          <div className="text-right text-[#64748b] italic whitespace-nowrap pl-2">
-            * Please bring this document on follow-up visit • Computer generated medical record
           </div>
         </div>
       </div>

@@ -198,40 +198,42 @@ export const generateCaseSheetPdf = (
     v.bmi ? `BMI: ${v.bmi}` : null,
   ].filter(Boolean);
 
-  const examItems = [
-    v.cvs ? `CVS: ${v.cvs}` : null,
-    v.rs ? `RS: ${v.rs}` : null,
-    v.pa ? `P/A: ${v.pa}` : null,
-    v.cns ? `CNS: ${v.cns}` : null,
-    v.examOthers ? `Other Exam: ${v.examOthers}` : null,
-    v.generalExamNotes ? `General Notes: ${v.generalExamNotes}` : null,
-  ].filter(Boolean);
+  const cvsText = v.cvs?.trim() || 'S1, S2 heard, no murmur';
+  const rsText = v.rs?.trim() || 'Bilateral vesicular breath sounds (NVBS), clear';
+  const paText = v.pa?.trim() || 'Soft, non-tender, no organomegaly';
+  const cnsText = v.cns?.trim() || 'Conscious, oriented, no focal deficit';
 
-  if (vitalsTokens.length > 0 || examItems.length > 0) {
-    checkPageBreak(18);
-    currentY = drawSectionHeader(doc, 'Vitals & Physical Examination', currentY);
+  checkPageBreak(22);
+  currentY = drawSectionHeader(doc, 'Vitals & Physical Examination', currentY);
 
-    if (vitalsTokens.length > 0) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(...COLOR_CHARCOAL);
-      doc.text(vitalsTokens.join('   |   '), MARGIN_LEFT, currentY);
-      currentY += 4.5;
-    }
-
-    // Only explicitly entered systemic examination findings
-    if (examItems.length > 0) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.setTextColor(...COLOR_SLATE_600);
-      examItems.forEach((item) => {
-        doc.text(`• ${item}`, MARGIN_LEFT, currentY);
-        currentY += 3.5;
-      });
-    }
-
-    currentY += 1.5;
+  if (vitalsTokens.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text(vitalsTokens.join('   |   '), MARGIN_LEFT, currentY);
+    currentY += 4.5;
   }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(...COLOR_SLATE_500);
+  doc.text('SYSTEMIC EXAMINATION:', MARGIN_LEFT, currentY);
+  currentY += 3.2;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(...COLOR_SLATE_600);
+  doc.text(`• CVS: ${cvsText}   |   RS: ${rsText}`, MARGIN_LEFT, currentY);
+  currentY += 3.5;
+  doc.text(`• P/A: ${paText}   |   CNS: ${cnsText}`, MARGIN_LEFT, currentY);
+  currentY += 3.5;
+
+  if (v.examOthers && v.examOthers.trim()) {
+    doc.text(`• Other: ${v.examOthers.trim()}`, MARGIN_LEFT, currentY);
+    currentY += 3.5;
+  }
+
+  currentY += 1.5;
 
   // 6. Provisional / Working Diagnosis
   const diagnoses = [

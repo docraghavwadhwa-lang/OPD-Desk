@@ -57,9 +57,16 @@ export const exportHtmlToPdf = async (
   const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
   // If the document height is within single-page bounds (with a generous 15mm leeway for subpixel rounding),
-  // fit onto 1 crisp A4 page without spilling over onto an awkward empty 2nd page.
-  if (imgHeight <= pageHeight + 15) {
-    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, pageHeight, undefined, 'FAST');
+  // fit onto 1 crisp A4 page without spilling over onto an awkward empty 2nd page while preserving exact aspect ratio.
+  if (imgHeight <= pageHeight) {
+    // Fits natively without scaling
+    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+  } else if (imgHeight <= pageHeight + 16) {
+    // Slight overflow within leeway: scale proportionally to prevent letter squashing/stretching
+    const scale = pageHeight / imgHeight;
+    const scaledWidth = imgWidth * scale;
+    const offsetX = (imgWidth - scaledWidth) / 2;
+    pdf.addImage(imgData, 'JPEG', offsetX, 0, scaledWidth, pageHeight, undefined, 'FAST');
   } else {
     let heightLeft = imgHeight;
     let position = 0;

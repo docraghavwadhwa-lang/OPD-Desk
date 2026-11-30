@@ -283,24 +283,9 @@ export const drawDoctorSignatureBox = (doc: jsPDF, header: DoctorHeader, yPos?: 
 /**
  * Empty footer function to keep A4 clean (no "Page 1 of 1" and no app name per Requirement 2)
  */
-export const drawFooter = (doc: jsPDF, header?: DoctorHeader, _pageNum?: number, _totalPages?: number): void => {
-  const footerY = A4_HEIGHT - 7;
-  doc.setDrawColor(...COLOR_HAIRLINE);
-  doc.setLineWidth(0.2);
-  doc.line(MARGIN_LEFT, footerY - 2.5, A4_WIDTH - MARGIN_RIGHT, footerY - 2.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.setTextColor(...COLOR_SLATE_500);
-
-  const clinicInfo = [
-    header?.clinicName || 'OPD Healthcare Clinic',
-    header?.clinicAddress,
-    header?.contactNumber ? `Ph: ${header.contactNumber}` : '',
-  ]
-    .filter(Boolean)
-    .join(' • ');
-
-  doc.text(clinicInfo, MARGIN_LEFT, footerY);
-  doc.text('* Please bring this document on follow-up visit • Computer generated record', A4_WIDTH - MARGIN_RIGHT, footerY, { align: 'right' });
+/**
+ * Preserves clean bottom margin without rendering footer text per user request
+ */
+export const drawFooter = (_doc: jsPDF, _header?: DoctorHeader, _pageNum?: number, _totalPages?: number): void => {
+  // Margin intact, no footer text rendered
 };

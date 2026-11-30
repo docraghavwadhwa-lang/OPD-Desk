@@ -78,6 +78,27 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
     onVitalsExamChange(updated);
   };
 
+  const fillNormalExam = () => {
+    onVitalsExamChange({
+      ...vitalsAndExam,
+      cvs: 'S1, S2 heard, no murmur',
+      rs: 'Bilateral vesicular breath sounds (NVBS), clear',
+      pa: 'Soft, non-tender, no organomegaly',
+      cns: 'Conscious, oriented, no focal deficit',
+    });
+  };
+
+  const clearExam = () => {
+    onVitalsExamChange({
+      ...vitalsAndExam,
+      cvs: '',
+      rs: '',
+      pa: '',
+      cns: '',
+      examOthers: '',
+    });
+  };
+
   // Temperature unit toggle with automatic conversion
   const toggleTempUnit = (newUnit: '°F' | '°C') => {
     const currentUnit = vitalsAndExam.tempUnit || '°F';
@@ -257,11 +278,31 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
           </div>
         </div>
 
-        {/* Systemic Examination Inputs (Only shown on PDF if entered!) */}
+        {/* Systemic Examination Inputs */}
         <div className="pt-2 border-t border-slate-200/60">
-          <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
-            Systemic Examination Findings (only entered findings appear on PDF):
-          </label>
+          <div className="flex justify-between items-center mb-1.5">
+            <label className="text-[11px] font-bold text-slate-700">
+              Systemic Examination Findings (defaults to normal if left empty):
+            </label>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={fillNormalExam}
+                className="text-[10px] font-semibold text-[#013c44] hover:text-[#4ba09f] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition-colors"
+              >
+                Fill Normal
+              </button>
+              {(vitalsAndExam.cvs || vitalsAndExam.rs || vitalsAndExam.pa || vitalsAndExam.cns) && (
+                <button
+                  type="button"
+                  onClick={clearExam}
+                  className="text-[10px] text-slate-500 hover:text-slate-700 px-1.5 py-0.5"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
             <input
               type="text"

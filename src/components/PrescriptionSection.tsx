@@ -27,12 +27,47 @@ const COMMON_FREQUENCIES = [
   '1-0-1',
   '1-0-0',
   '0-0-1',
+  '0-1-0',
   '1-1-1',
   '1-1-1-1',
+  '1-0-1-0',
+  '1-0-0-0',
+  '0-0-0-1',
   'SOS',
   'STAT',
   'Once a week',
+  'Twice a week',
+  'Alternate days',
+  'Every 4 hours',
+  'Every 6 hours',
+  'Every 8 hours',
+  'Every 12 hours',
+  'Before bedtime (HS)',
+  'Others, please specify',
 ];
+
+const FREQUENCY_LABELS: Record<string, string> = {
+  '1-0-1': '1-0-1 (Twice daily / BD)',
+  '1-0-0': '1-0-0 (Once daily - Morning / OD mane)',
+  '0-0-1': '0-0-1 (Once daily - Night / OD nocte / HS)',
+  '0-1-0': '0-1-0 (Once daily - Afternoon)',
+  '1-1-1': '1-1-1 (Thrice daily / TDS)',
+  '1-1-1-1': '1-1-1-1 (Four times daily / QID)',
+  '1-0-1-0': '1-0-1-0 (Morning & Evening)',
+  '1-0-0-0': '1-0-0-0 (Morning only)',
+  '0-0-0-1': '0-0-0-1 (Bedtime only)',
+  'SOS': 'SOS / As needed (PRN)',
+  'STAT': 'STAT (Single dose / Immediately)',
+  'Once a week': 'Once a week (Weekly / QW)',
+  'Twice a week': 'Twice a week (BIW)',
+  'Alternate days': 'Alternate days (QOD)',
+  'Every 4 hours': 'Every 4 hours (q4h)',
+  'Every 6 hours': 'Every 6 hours (q6h)',
+  'Every 8 hours': 'Every 8 hours (q8h)',
+  'Every 12 hours': 'Every 12 hours (q12h)',
+  'Before bedtime (HS)': 'Before bedtime (HS)',
+  'Others, please specify': 'Others, please specify...',
+};
 
 const TIMING_OPTIONS = [
   'Before food',
@@ -58,6 +93,15 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
   const [strength, setStrength] = useState('');
   const [dose, setDose] = useState('1 Tab');
   const [frequency, setFrequency] = useState('1-0-1');
+  const [customFrequency, setCustomFrequency] = useState('');
+  const isCustomFrequencySelected = frequency === 'Others, please specify';
+
+  const handleFrequencyChange = (val: string) => {
+    setFrequency(val);
+    if (val !== 'Others, please specify') {
+      setCustomFrequency('');
+    }
+  };
   const [timing, setTiming] = useState('After food');
   const [customTiming, setCustomTiming] = useState('');
   const [duration, setDuration] = useState('5 days');
@@ -87,7 +131,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
       dosageForm: dosageForm === 'Others' && customForm ? (customForm.trim() as any) : dosageForm,
       strength: strength.trim(),
       dose: dose.trim(),
-      frequency: frequency.trim(),
+      frequency: isCustomFrequencySelected ? (customFrequency.trim() || 'As directed') : frequency.trim(),
       timing: finalTiming,
       duration: duration.trim(),
       totalQuantity: totalQuantity.trim(),
@@ -101,6 +145,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
     setBrandName('');
     setStrength('');
     setCustomForm('');
+    setCustomFrequency('');
     setInstructions('');
   };
 
@@ -209,25 +254,51 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
             />
           </div>
 
-          {/* Frequency */}
+          {/* Frequency Dropdown with Exhaustive Options & 1-Click Presets */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Frequency *
             </label>
-            <input
-              type="text"
+            <select
               value={frequency}
-              onChange={(e) => setFrequency(e.target.value)}
-              list="frequency-list"
-              placeholder="1-0-1"
-              required
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-mono"
-            />
-            <datalist id="frequency-list">
+              onChange={(e) => handleFrequencyChange(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white text-slate-800 font-mono"
+            >
               {COMMON_FREQUENCIES.map((freq) => (
-                <option key={freq} value={freq} />
+                <option key={freq} value={freq}>
+                  {FREQUENCY_LABELS[freq] || freq}
+                </option>
               ))}
-            </datalist>
+            </select>
+
+            {isCustomFrequencySelected && (
+              <input
+                type="text"
+                value={customFrequency}
+                onChange={(e) => setCustomFrequency(e.target.value)}
+                placeholder="Specify custom frequency (e.g. 2 puffs BD)..."
+                className="w-full mt-1.5 px-3 py-1.5 text-xs border border-[#4ba09f] rounded-lg bg-white"
+                autoFocus
+              />
+            )}
+
+            {/* Quick 1-click Frequency Presets */}
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {['1-0-1', '1-0-0', '0-0-1', '1-1-1', 'SOS', 'STAT'].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handleFrequencyChange(preset)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                    frequency === preset
+                      ? 'bg-[#013c44] text-white font-bold'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Timing Dropdown (Reliable <select> with working options) */}
