@@ -127,7 +127,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
     const newMed: MedicationItem = {
       id: `med_${Date.now()}`,
       genericName: genericName.trim().toUpperCase(),
-      brandName: brandName.trim() || undefined,
+      brandName: brandName.trim().toUpperCase() || undefined,
       dosageForm: dosageForm === 'Others' && customForm ? (customForm.trim() as any) : dosageForm,
       strength: strength.trim(),
       dose: dose.trim(),
@@ -207,9 +207,9 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
             <input
               type="text"
               value={brandName}
-              onChange={(e) => setBrandName(e.target.value)}
-              placeholder="e.g. Dolo, Augmentin"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+              onChange={(e) => setBrandName(e.target.value.toUpperCase())}
+              placeholder="e.g. DOLO, AUGMENTIN"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white uppercase font-bold"
             />
           </div>
 
@@ -407,8 +407,8 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
                         {med.genericName}
                       </div>
                       {med.brandName && (
-                        <div className="text-[11px] text-slate-500">
-                          Brand: {med.brandName}
+                        <div className="text-[11px] font-bold text-slate-800">
+                          Brand: <span className="font-bold uppercase text-slate-900">{med.brandName.toUpperCase()}</span>
                         </div>
                       )}
                     </td>

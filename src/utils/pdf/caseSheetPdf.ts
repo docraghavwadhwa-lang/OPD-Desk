@@ -260,7 +260,7 @@ export const generateCaseSheetPdf = (
     currentY = drawSectionHeader(doc, 'Prescribed Medications (Rx)', currentY);
 
     const tableBody = medications.map((m) => {
-      const drugCol = m.brandName ? `${m.genericName}\n(${m.brandName})` : m.genericName;
+      const drugCol = m.brandName ? `${m.genericName}\n(Brand: ${m.brandName.toUpperCase()})` : m.genericName;
       const formStr = m.strength ? `${m.dosageForm} ${m.strength}` : m.dosageForm;
       const timingHin = advice.isBilingual && TIMING_TRANSLATIONS[m.timing]
         ? `\n${TIMING_TRANSLATIONS[m.timing]}`

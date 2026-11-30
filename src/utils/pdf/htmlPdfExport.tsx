@@ -28,6 +28,27 @@ export interface ExportA4DocumentProps {
  * engine renders all modern fonts, letter-spacing, ligatures, and Hindi Unicode
  * with 100% fidelity identical to the live preview.
  */
+// Filtered style properties list that excludes bounding box height properties.
+// In WebKit / iOS Safari, sourceStyle.cssText is empty so html-to-image iterates
+// all computed style properties. Copying computed 'height', 'min-height', etc.
+// stamps hardcoded single-line pixel heights on block containers, which causes
+// multi-line text (e.g. wrapped English advice or clinic address) to overflow
+// and render directly on top of following sibling elements.
+const getSafeStyleProperties = (): string[] => {
+  if (typeof window === 'undefined') return [];
+  const excluded = new Set([
+    'height',
+    'min-height',
+    'max-height',
+    'block-size',
+    'min-block-size',
+    'max-block-size',
+  ]);
+  return Array.from(window.getComputedStyle(document.documentElement)).filter(
+    (prop) => !excluded.has(prop)
+  );
+};
+
 export const exportHtmlToPdf = async (
   element: HTMLElement,
   filename?: string
@@ -38,10 +59,12 @@ export const exportHtmlToPdf = async (
   }
 
   // Lossless 300 DPI capture using native browser rendering engine
+  const safeProps = getSafeStyleProperties();
   const imgData = await toPng(element, {
     pixelRatio: 3,
     backgroundColor: '#ffffff',
     cacheBust: true,
+    ...(safeProps.length > 0 ? { includeStyleProperties: safeProps } : {}),
   });
 
   const pdf = new jsPDF({
@@ -112,10 +135,13 @@ export const exportA4Document = async ({
 
   // Create isolated offscreen container placed outside viewport so there is no visual flicker
   const container = document.createElement('div');
-  container.style.position = 'fixed';
+  container.style.position = 'absolute';
   container.style.top = '0';
-  container.style.left = '-10000px';
-  container.style.width = '210mm';
+  container.style.left = '-99999px';
+  container.style.width = '793.7px';
+  container.style.minWidth = '793.7px';
+  container.style.maxWidth = '793.7px';
+  container.style.boxSizing = 'border-box';
   container.style.backgroundColor = '#ffffff';
   container.style.pointerEvents = 'none';
   document.body.appendChild(container);
@@ -124,7 +150,7 @@ export const exportA4Document = async ({
     const root = createRoot(container);
     await new Promise<void>((resolve) => {
       root.render(
-        <div style={{ width: '210mm', backgroundColor: '#ffffff' }}>
+        <div style={{ width: '793.7px', minWidth: '793.7px', maxWidth: '793.7px', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
           <A4DocumentTemplate
             type={type}
             doctorHeader={doctorHeader}
@@ -169,10 +195,13 @@ export const exportA4DocumentToPng = async ({
   }
 
   const container = document.createElement('div');
-  container.style.position = 'fixed';
+  container.style.position = 'absolute';
   container.style.top = '0';
-  container.style.left = '-10000px';
-  container.style.width = '210mm';
+  container.style.left = '-99999px';
+  container.style.width = '793.7px';
+  container.style.minWidth = '793.7px';
+  container.style.maxWidth = '793.7px';
+  container.style.boxSizing = 'border-box';
   container.style.backgroundColor = '#ffffff';
   container.style.pointerEvents = 'none';
   document.body.appendChild(container);
@@ -181,7 +210,7 @@ export const exportA4DocumentToPng = async ({
     const root = createRoot(container);
     await new Promise<void>((resolve) => {
       root.render(
-        <div style={{ width: '210mm', backgroundColor: '#ffffff' }}>
+        <div style={{ width: '793.7px', minWidth: '793.7px', maxWidth: '793.7px', boxSizing: 'border-box', backgroundColor: '#ffffff' }}>
           <A4DocumentTemplate
             type={type}
             doctorHeader={doctorHeader}
@@ -197,10 +226,12 @@ export const exportA4DocumentToPng = async ({
     });
 
     const targetEl = (container.firstElementChild as HTMLElement) || container;
+    const safeProps = getSafeStyleProperties();
     const dataUrl = await toPng(targetEl, {
       pixelRatio: 3,
       backgroundColor: '#ffffff',
       cacheBust: true,
+      ...(safeProps.length > 0 ? { includeStyleProperties: safeProps } : {}),
     });
 
     const img = new Image();

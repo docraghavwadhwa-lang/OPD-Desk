@@ -217,7 +217,8 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     if (medications.length > 0) {
       lines.push(`\n*PRESCRIBED MEDICINES:*`);
       medications.forEach((m) => {
-        lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
+        const brandStr = m.brandName ? ` [${m.brandName.toUpperCase()}]` : '';
+        lines.push(`• *${m.genericName.toUpperCase()}*${brandStr} - ${m.frequency} (${m.duration})`);
       });
     }
 

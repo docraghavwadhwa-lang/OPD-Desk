@@ -131,7 +131,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             ======================================================== */}
         <div className="flex justify-between items-start pb-2 border-b border-[#013c44]/20">
           {/* Left Header */}
-          <div className="max-w-[130mm] flex flex-col gap-0.5">
+          <div className="flex-1 pr-4 max-w-[138mm] flex flex-col gap-0.5">
             <div className="text-[15px] font-bold tracking-tight text-[#013c44] leading-snug">
               {doctorHeader.clinicName || 'OPD CLINICAL CARE'}
             </div>
@@ -146,16 +146,22 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 Reg. No: {doctorHeader.registrationNumber}
               </div>
             )}
-            {(doctorHeader.clinicAddress || doctorHeader.contactNumber) && (
-              <div className="text-[9px] text-[#64748b] leading-snug pt-0.5 break-words">
-                {[doctorHeader.clinicAddress, doctorHeader.contactNumber ? `Ph: ${doctorHeader.contactNumber}` : '']
-                  .filter(Boolean)
-                  .join(' • ')}
+            {doctorHeader.clinicAddress && (
+              <div className="text-[9px] text-[#64748b] leading-normal pt-0.5">
+                {doctorHeader.clinicAddress}
               </div>
             )}
-            {doctorHeader.opdTimings && (
-              <div className="text-[8.5px] text-[#64748b] leading-snug">
-                OPD: {doctorHeader.opdTimings}
+            {(doctorHeader.contactNumber || doctorHeader.opdTimings) && (
+              <div className="text-[8.5px] text-[#64748b] leading-normal flex flex-wrap items-center gap-x-2 pt-0.5">
+                {doctorHeader.contactNumber && (
+                  <span>Ph: {doctorHeader.contactNumber}</span>
+                )}
+                {doctorHeader.contactNumber && doctorHeader.opdTimings && (
+                  <span>•</span>
+                )}
+                {doctorHeader.opdTimings && (
+                  <span>OPD: {doctorHeader.opdTimings}</span>
+                )}
               </div>
             )}
           </div>
@@ -518,8 +524,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                                 {m.genericName}
                               </div>
                               {m.brandName && (
-                                <div className="text-[8px] text-[#64748b] leading-tight pt-0.5">
-                                  Brand: {m.brandName}
+                                <div className="text-[8.5px] text-[#1e293b] font-bold leading-tight pt-0.5">
+                                  Brand: <span className="uppercase font-bold tracking-wide">{m.brandName.toUpperCase()}</span>
                                 </div>
                               )}
                             </td>
@@ -602,14 +608,16 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   {selectedGeneralAdvice.map((item) => (
                     <div key={item!.id} className="leading-snug">
                       <div className="text-[#1e293b] flex items-start gap-1.5">
-                        <span className="text-[#4ba09f] font-bold mt-0.5">•</span>
-                        <span>{item!.english}</span>
-                      </div>
-                      {isBilingual && item!.hindi && (
-                        <div className="text-[#013c44] text-[8.5px] pl-3.5 font-devanagari pt-0.5">
-                          {item!.hindi}
+                        <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                        <div className="flex-1 min-w-0">
+                          <div>{item!.english}</div>
+                          {isBilingual && item!.hindi && (
+                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                              {item!.hindi}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   ))}
 
@@ -618,21 +626,31 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     <div key={item!.id} className="leading-snug">
                       <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                        <span>{item!.english}</span>
-                      </div>
-                      {isBilingual && item!.hindi && (
-                        <div className="text-[#013c44] text-[8.5px] pl-3 font-devanagari pt-0.5">
-                          {item!.hindi}
+                        <div className="flex-1 min-w-0">
+                          <div>{item!.english}</div>
+                          {isBilingual && item!.hindi && (
+                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                              {item!.hindi}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   ))}
 
                   {/* Custom Advice */}
                   {advice.customAdvice && (
                     <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug">
-                      <span className="text-[#4ba09f] font-bold mt-0.5">•</span>
-                      <span>{advice.customAdvice}</span>
+                      <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                      <div className="flex-1 min-w-0">{advice.customAdvice}</div>
+                    </div>
+                  )}
+
+                  {/* Custom Red Flags */}
+                  {advice.customRedFlags && (
+                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
+                      <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
                     </div>
                   )}
 
@@ -709,8 +727,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                                 {m.genericName}
                               </div>
                               {m.brandName && (
-                                <div className="text-[8px] text-[#64748b] leading-tight pt-0.5">
-                                  Brand: {m.brandName}
+                                <div className="text-[8.5px] text-[#1e293b] font-bold leading-tight pt-0.5">
+                                  Brand: <span className="uppercase font-bold tracking-wide">{m.brandName.toUpperCase()}</span>
                                 </div>
                               )}
                             </td>
@@ -759,14 +777,16 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   {selectedGeneralAdvice.map((item) => (
                     <div key={item!.id} className="leading-snug">
                       <div className="text-[#1e293b] flex items-start gap-1.5">
-                        <span className="text-[#4ba09f] font-bold mt-0.5">•</span>
-                        <span>{item!.english}</span>
-                      </div>
-                      {isBilingual && item!.hindi && (
-                        <div className="text-[#013c44] text-[8.5px] pl-3.5 font-devanagari pt-0.5">
-                          {item!.hindi}
+                        <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                        <div className="flex-1 min-w-0">
+                          <div>{item!.english}</div>
+                          {isBilingual && item!.hindi && (
+                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                              {item!.hindi}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   ))}
 
@@ -774,20 +794,29 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     <div key={item!.id} className="leading-snug">
                       <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                        <span>{item!.english}</span>
-                      </div>
-                      {isBilingual && item!.hindi && (
-                        <div className="text-[#013c44] text-[8.5px] pl-3 font-devanagari pt-0.5">
-                          {item!.hindi}
+                        <div className="flex-1 min-w-0">
+                          <div>{item!.english}</div>
+                          {isBilingual && item!.hindi && (
+                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                              {item!.hindi}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   ))}
 
                   {advice.customAdvice && (
                     <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug">
-                      <span className="text-[#4ba09f] font-bold mt-0.5">•</span>
-                      <span>{advice.customAdvice}</span>
+                      <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                      <div className="flex-1 min-w-0">{advice.customAdvice}</div>
+                    </div>
+                  )}
+
+                  {advice.customRedFlags && (
+                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug">
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
+                      <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
                     </div>
                   )}
 
@@ -878,15 +907,17 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 <div className="space-y-1 text-[8.5px]">
                   {activePrereqs.map((prereq, idx) => (
                     <div key={idx} className="leading-snug">
-                      <div className="font-semibold text-[#1e293b] flex items-start gap-1.5">
-                        <span className="text-[#4ba09f] font-bold">•</span>
-                        <span>{prereq.english}</span>
-                      </div>
-                      {isBilingual && (
-                        <div className="text-[#013c44] text-[8px] pl-3.5 font-devanagari pt-0.5">
-                          {prereq.hindi}
+                      <div className="text-[#1e293b] flex items-start gap-1.5">
+                        <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-semibold">{prereq.english}</div>
+                          {isBilingual && (
+                            <div className="text-[#013c44] text-[8px] font-devanagari pt-0.5 leading-normal">
+                              {prereq.hindi}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
                   ))}
                 </div>
