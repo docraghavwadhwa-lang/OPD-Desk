@@ -1,0 +1,371 @@
+import React, { useState, useEffect } from 'react';
+import { Header } from './components/Header';
+import { DoctorSettingsModal } from './components/DoctorSettingsModal';
+import { PatientLookupModal } from './components/PatientLookupModal';
+import { PatientSection } from './components/PatientSection';
+import { SymptomsSection } from './components/SymptomsSection';
+import { MicroHopiSection } from './components/MicroHopiSection';
+import { PertinentHistorySection } from './components/PertinentHistorySection';
+import { AdditionalClinicalSection } from './components/AdditionalClinicalSection';
+import { PrescriptionSection } from './components/PrescriptionSection';
+import { LabOrdersSection } from './components/LabOrdersSection';
+import { AdviceSection } from './components/AdviceSection';
+import { PdfActionToolbar } from './components/PdfActionToolbar';
+
+import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from './types/doctor';
+import { PatientDetails, PatientRecord } from './types/patient';
+import { ClinicalWorkflowState, ChiefComplaintItem, MicroHopi, VitalsAndExam } from './types/clinical';
+import { MedicationItem } from './types/prescription';
+import { LabOrderItem, LabDepartment } from './types/labs';
+import { AdviceDetails } from './types';
+import { loadDoctorHeader, saveDoctorHeader } from './utils/storage';
+
+export default function App() {
+  // 1. Doctor Header State
+  const [doctorHeader, setDoctorHeader] = useState<DoctorHeader>(DEFAULT_DOCTOR_HEADER);
+  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
+  const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
+
+  useEffect(() => {
+    setDoctorHeader(loadDoctorHeader());
+  }, []);
+
+  const handleSaveDoctorHeader = (newHeader: DoctorHeader) => {
+    setDoctorHeader(newHeader);
+    saveDoctorHeader(newHeader);
+  };
+
+  // 2. Patient Details State
+  const initialPatient: PatientDetails = {
+    fullName: '',
+    age: '',
+    sex: '',
+    phoneNumber: '',
+    address: '',
+    visitDate: new Date().toISOString().split('T')[0],
+    visitType: 'New',
+    knownAllergies: 'NKDA',
+  };
+  const [patient, setPatient] = useState<PatientDetails>(initialPatient);
+
+  // 3. Clinical Workflow State
+  const initialClinical: ClinicalWorkflowState = {
+    chiefComplaints: [],
+    customComplaintInput: '',
+    microHopi: {},
+    pertinentHistory: {},
+    customPertinentItems: [],
+    pastHistory: { selected: [], others: '' },
+    familyHistory: { selected: [], note: '', others: '' },
+    vitalsAndExam: {
+      bp: '',
+      pulse: '',
+      temp: '',
+      spo2: '',
+      rr: '',
+      weight: '',
+      height: '',
+      bmi: '',
+      generalExamStatus: 'Normal',
+      generalExamNotes: '',
+      cvs: '',
+      rs: '',
+      pa: '',
+      cns: '',
+      examOthers: '',
+    },
+    workingDiagnosis: { selected: [], others: '' },
+  };
+  const [clinical, setClinical] = useState<ClinicalWorkflowState>(initialClinical);
+
+  // 4. Medications State
+  const [medications, setMedications] = useState<MedicationItem[]>([]);
+
+  // 5. Lab Orders State
+  const [labOrders, setLabOrders] = useState<LabOrderItem[]>([]);
+
+  // 6. Advice & Language Mode State
+  const [advice, setAdvice] = useState<AdviceDetails>({
+    isBilingual: true, // Default to Bilingual (English + pure Devanagari Hindi)
+    generalAdvice: ['rest_plenty', 'take_after_food'],
+    customAdvice: '',
+    redFlags: ['red_flag_fever'],
+    customRedFlags: '',
+    followUp: 'Review after 3 days with investigation reports, or SOS if symptoms worsen',
+  });
+
+  // Complaint toggles
+  const handleToggleComplaint = (complaintName: string) => {
+    const exists = clinical.chiefComplaints.some(
+      (c) => c.name.toLowerCase() === complaintName.toLowerCase()
+    );
+
+    if (exists) {
+      setClinical((prev) => ({
+        ...prev,
+        chiefComplaints: prev.chiefComplaints.filter(
+          (c) => c.name.toLowerCase() !== complaintName.toLowerCase()
+        ),
+      }));
+    } else {
+      const newComplaint: ChiefComplaintItem = {
+        id: `cc_${Date.now()}_${Math.random()}`,
+        name: complaintName,
+      };
+      setClinical((prev) => ({
+        ...prev,
+        chiefComplaints: [...prev.chiefComplaints, newComplaint],
+        microHopi: {
+          ...prev.microHopi,
+          [complaintName]: {
+            complaintName,
+            duration: '',
+            onsetCourse: '',
+            aggravating: '',
+            relieving: '',
+            others: '',
+          },
+        },
+      }));
+    }
+  };
+
+  const handleAddCustomComplaint = (name: string) => {
+    if (!name.trim()) return;
+    const exists = clinical.chiefComplaints.some(
+      (c) => c.name.toLowerCase() === name.toLowerCase()
+    );
+    if (!exists) {
+      const newComplaint: ChiefComplaintItem = {
+        id: `cc_${Date.now()}`,
+        name: name.trim(),
+        isCustom: true,
+      };
+      setClinical((prev) => ({
+        ...prev,
+        chiefComplaints: [...prev.chiefComplaints, newComplaint],
+        microHopi: {
+          ...prev.microHopi,
+          [name.trim()]: {
+            complaintName: name.trim(),
+            duration: '',
+            onsetCourse: '',
+            aggravating: '',
+            relieving: '',
+            others: '',
+          },
+        },
+      }));
+    }
+  };
+
+  const handleRemoveComplaint = (name: string) => {
+    setClinical((prev) => ({
+      ...prev,
+      chiefComplaints: prev.chiefComplaints.filter((c) => c.name !== name),
+    }));
+  };
+
+  const handleChangeHopi = (complaintName: string, field: keyof MicroHopi, value: string) => {
+    setClinical((prev) => ({
+      ...prev,
+      microHopi: {
+        ...prev.microHopi,
+        [complaintName]: {
+          ...(prev.microHopi[complaintName] || {
+            complaintName,
+            duration: '',
+            onsetCourse: '',
+            aggravating: '',
+            relieving: '',
+            others: '',
+          }),
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  const handleTogglePertinent = (itemLabel: string, status: 'yes' | 'no' | 'unspecified') => {
+    setClinical((prev) => ({
+      ...prev,
+      pertinentHistory: {
+        ...prev.pertinentHistory,
+        [itemLabel]: status,
+      },
+    }));
+  };
+
+  const handleAddCustomPertinent = (label: string) => {
+    if (!label.trim()) return;
+    setClinical((prev) => ({
+      ...prev,
+      customPertinentItems: [...prev.customPertinentItems, label.trim()],
+    }));
+  };
+
+  // Medication handlers
+  const handleAddMedication = (med: MedicationItem) => {
+    setMedications((prev) => [...prev, med]);
+  };
+
+  const handleUpdateMedication = (id: string, updated: Partial<MedicationItem>) => {
+    setMedications((prev) => prev.map((m) => (m.id === id ? { ...m, ...updated } : m)));
+  };
+
+  const handleRemoveMedication = (id: string) => {
+    setMedications((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  // Lab handlers
+  const handleAddLabOrder = (order: LabOrderItem) => {
+    setLabOrders((prev) => [...prev, order]);
+  };
+
+  const handleRemoveLabOrder = (id: string) => {
+    setLabOrders((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const handleToggleLabTest = (dept: LabDepartment, category: string, testName: string) => {
+    const exists = labOrders.some((l) => l.testName.toLowerCase() === testName.toLowerCase());
+    if (exists) {
+      setLabOrders((prev) => prev.filter((l) => l.testName.toLowerCase() !== testName.toLowerCase()));
+    } else {
+      setLabOrders((prev) => [
+        ...prev,
+        {
+          id: `lab_${Date.now()}_${Math.random()}`,
+          department: dept,
+          category,
+          testName,
+        },
+      ]);
+    }
+  };
+
+  // Clear / Reset patient form
+  const handleClearPatientForm = () => {
+    if (window.confirm('Start a new OPD consultation? (Current form entries will be reset)')) {
+      setPatient(initialPatient);
+      setClinical(initialClinical);
+      setMedications([]);
+      setLabOrders([]);
+    }
+  };
+
+  const handleSelectFromLookup = (selected: PatientRecord) => {
+    setPatient({
+      ...selected,
+      visitDate: new Date().toISOString().split('T')[0],
+      visitType: 'Follow-up',
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
+      <div>
+        {/* Top Sticky Header */}
+        <Header
+          doctorHeader={doctorHeader}
+          onOpenSettings={() => setIsDoctorModalOpen(true)}
+          onOpenPatientLookup={() => setIsPatientModalOpen(true)}
+          isBilingual={advice.isBilingual}
+          onToggleBilingual={() => setAdvice((prev) => ({ ...prev, isBilingual: !prev.isBilingual }))}
+        />
+
+        {/* Main OPD Consultation Canvas */}
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          {/* Section 1: Patient Particulars */}
+          <PatientSection
+            patient={patient}
+            onChange={setPatient}
+            onClear={handleClearPatientForm}
+          />
+
+          {/* Section 2: Chief Complaints & Smart Suggestions */}
+          <SymptomsSection
+            selectedComplaints={clinical.chiefComplaints}
+            onToggleComplaint={handleToggleComplaint}
+            onAddCustomComplaint={handleAddCustomComplaint}
+            onRemoveComplaint={handleRemoveComplaint}
+          />
+
+          {/* Section 3: Concise Micro-HOPI */}
+          <MicroHopiSection
+            selectedComplaints={clinical.chiefComplaints}
+            microHopiState={clinical.microHopi}
+            onChangeHopi={handleChangeHopi}
+          />
+
+          {/* Section 4: Pertinent Positive & Negative History */}
+          <PertinentHistorySection
+            selectedComplaints={clinical.chiefComplaints}
+            pertinentState={clinical.pertinentHistory}
+            customPertinentItems={clinical.customPertinentItems}
+            onTogglePertinent={handleTogglePertinent}
+            onAddCustomItem={handleAddCustomPertinent}
+          />
+
+          {/* Section 5: Vitals, Examination, Clinical & Family History, Working Diagnosis */}
+          <AdditionalClinicalSection
+            pastHistory={clinical.pastHistory}
+            onPastHistoryChange={(past) => setClinical((prev) => ({ ...prev, pastHistory: past }))}
+            familyHistory={clinical.familyHistory}
+            onFamilyHistoryChange={(fam) => setClinical((prev) => ({ ...prev, familyHistory: fam }))}
+            vitalsAndExam={clinical.vitalsAndExam}
+            onVitalsExamChange={(vitals) => setClinical((prev) => ({ ...prev, vitalsAndExam: vitals }))}
+            workingDiagnosis={clinical.workingDiagnosis}
+            onWorkingDiagnosisChange={(diag) => setClinical((prev) => ({ ...prev, workingDiagnosis: diag }))}
+          />
+
+          {/* Section 6: Prescription Entry (Strict Indian Medico-Legal Compliance) */}
+          <PrescriptionSection
+            medications={medications}
+            onAddMedication={handleAddMedication}
+            onUpdateMedication={handleUpdateMedication}
+            onRemoveMedication={handleRemoveMedication}
+            isBilingual={advice.isBilingual}
+          />
+
+          {/* Section 7: Lab Orders Catalogue (Biochemistry, Pathology, Microbiology) */}
+          <LabOrdersSection
+            labOrders={labOrders}
+            onAddLabOrder={handleAddLabOrder}
+            onRemoveLabOrder={handleRemoveLabOrder}
+            onToggleLabTest={handleToggleLabTest}
+          />
+
+          {/* Section 8: Advice, Red Flags & Bilingual Instructions */}
+          <AdviceSection
+            advice={advice}
+            onChangeAdvice={setAdvice}
+          />
+        </main>
+      </div>
+
+      {/* Floating Bottom PDF Generation & Export Bar */}
+      <PdfActionToolbar
+        doctorHeader={doctorHeader}
+        patient={patient}
+        clinical={clinical}
+        medications={medications}
+        labOrders={labOrders}
+        advice={advice}
+      />
+
+      {/* Modals */}
+      <DoctorSettingsModal
+        isOpen={isDoctorModalOpen}
+        onClose={() => setIsDoctorModalOpen(false)}
+        header={doctorHeader}
+        onSave={handleSaveDoctorHeader}
+      />
+
+      <PatientLookupModal
+        isOpen={isPatientModalOpen}
+        onClose={() => setIsPatientModalOpen(false)}
+        onSelectPatient={handleSelectFromLookup}
+      />
+    </div>
+  );
+}
