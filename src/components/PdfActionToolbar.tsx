@@ -119,17 +119,18 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     }
   };
 
-  const handleShareDocument = async (type: 'record' | 'prescription' = medications.length > 0 ? 'prescription' : 'record') => {
+  // On sharing, strictly send the OPD Visit Sheet as requested
+  const handleShareDocument = async () => {
     setLoadingPdf('share');
     try {
       await beforeDownload();
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
-      const prefix = type === 'record' ? 'OPD_Visit_Sheet' : 'Prescription_Rx';
-      const filename = `${prefix}_${safeName}_${dateStr}.pdf`;
+      const filename = `OPD_Visit_Sheet_${safeName}_${dateStr}.pdf`;
 
+      // Strictly generate the comprehensive OPD Visit Sheet PDF ('record')
       const pdf = await exportA4Document({
-        type,
+        type: 'record',
         doctorHeader,
         patient,
         clinical,
@@ -145,7 +146,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
           const file = new File([blob], filename, { type: 'application/pdf' });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({
-              title: `${patient.fullName || 'Patient'} - ${type === 'record' ? 'OPD Visit Sheet' : 'Prescription'}`,
+              title: `${patient.fullName || 'Patient'} - OPD Visit Sheet`,
               text: `Medical document for ${patient.fullName || 'Patient'} from ${doctorHeader.clinicName || 'Clinic'}`,
               files: [file],
             });
@@ -163,10 +164,20 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
         const lines = [
           `*${doctorHeader.clinicName || 'OPD CLINICAL CARE'}*`,
           `*Doctor:* ${doctorHeader.doctorName} (${doctorHeader.qualifications || 'MBBS'})`,
+          `*Document:* OPD VISIT SHEET`,
           `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
           `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
           clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
         ].filter(Boolean);
+
+        if (clinical.chiefComplaints.length > 0) {
+          lines.push('\n*CHIEF COMPLAINTS:*');
+          clinical.chiefComplaints.forEach((c) => {
+            const hopi = clinical.microHopi ? clinical.microHopi[c.name] : undefined;
+            const details = [hopi?.duration, hopi?.onsetCourse].filter(Boolean).join(', ');
+            lines.push(`• ${c.name}${details ? ` (${details})` : ''}`);
+          });
+        }
 
         if (medications.length > 0) {
           lines.push('\n*PRESCRIBED MEDICINES:*');
@@ -174,6 +185,14 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
             lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
           });
         }
+
+        if (labOrders.length > 0) {
+          lines.push('\n*ORDERED LAB TESTS:*');
+          labOrders.forEach((l) => {
+            lines.push(`• ${l.testName} (${l.department})`);
+          });
+        }
+
         if (advice.followUp) {
           lines.push(`\n*Follow-Up:* ${advice.followUp}`);
         }
@@ -215,7 +234,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
           {/* Share / WhatsApp Button */}
           <button
             type="button"
-            onClick={() => handleShareDocument(medications.length > 0 ? 'prescription' : 'record')}
+            onClick={handleShareDocument}
             disabled={loadingPdf !== null}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#013c44] bg-[#f1fbfd] hover:bg-[#e0f4f7] rounded-xl transition-colors border border-[#d1f0f4] shadow-xs disabled:opacity-60"
             title="Share Document via WhatsApp or Native Share"

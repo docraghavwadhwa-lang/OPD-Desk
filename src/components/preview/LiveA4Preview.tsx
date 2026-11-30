@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FileText,
+  Image as ImageIcon,
   Pill,
   FlaskConical,
   Download,
@@ -20,7 +21,7 @@ import { MedicationItem } from '../../types/prescription';
 import { LabOrderItem } from '../../types/labs';
 import { AdviceDetails } from '../../types';
 import { A4DocumentTemplate, A4DocType } from './A4DocumentTemplate';
-import { exportA4Document } from '../../utils/pdf/htmlPdfExport';
+import { exportA4Document, exportA4DocumentToPng } from '../../utils/pdf/htmlPdfExport';
 import { savePatientToCache } from '../../utils/storage';
 
 interface LiveA4PreviewProps {
@@ -125,6 +126,9 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     }
   };
 
+  const [isExportingPng, setIsExportingPng] = useState(false);
+
+  // On sharing, strictly send the OPD Visit Sheet as requested
   const handleShare = async () => {
     setIsSharing(true);
     setShareSuccess(false);
@@ -134,11 +138,11 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       }
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
-      const { prefix, title } = getDocPrefixAndTitle();
-      const filename = `${prefix}_${safeName}_${dateStr}.pdf`;
+      const filename = `OPD_Visit_Sheet_${safeName}_${dateStr}.pdf`;
 
+      // Strictly generate OPD Visit Sheet ('record') for sharing
       const pdf = await exportA4Document({
-        type: activeTab,
+        type: 'record',
         doctorHeader,
         patient,
         clinical,
@@ -155,7 +159,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
           const file = new File([blob], filename, { type: 'application/pdf' });
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({
-              title: `${patient.fullName || 'Patient'} - ${title}`,
+              title: `${patient.fullName || 'Patient'} - OPD Visit Sheet`,
               text: `OPD Consultation Document for ${patient.fullName || 'Patient'}`,
               files: [file],
             });
@@ -184,39 +188,48 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     }
   };
 
+  // Strictly compose the comprehensive OPD Visit Sheet for WhatsApp sharing
   const openWhatsAppSummary = () => {
     const rawPhone = (patient.phoneNumber || '').replace(/[^0-9]/g, '');
     const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
-    const { title } = getDocPrefixAndTitle();
 
     const lines = [
       `*${doctorHeader.clinicName || 'OPD CLINICAL CARE'}*`,
       `*Doctor:* ${doctorHeader.doctorName || 'Doctor'} (${doctorHeader.qualifications || 'MBBS'})`,
-      `*Document:* ${title}`,
+      `*Document:* OPD VISIT SHEET`,
       `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
       `-----------------------------`,
       `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
       patient.age ? `*Age/Sex:* ${patient.age} Y / ${patient.sex || ''}` : '',
+      patient.occupation ? `*Occupation:* ${patient.occupation}` : '',
       clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
     ].filter(Boolean);
 
-    if (activeTab === 'prescription' || activeTab === 'record') {
-      if (medications.length > 0) {
-        lines.push(`\n*PRESCRIBED MEDICINES:*`);
-        medications.forEach((m) => {
-          lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
-        });
-      }
-      if (advice.followUp) {
-        lines.push(`\n*FOLLOW-UP:* ${advice.followUp}`);
-      }
+    if (clinical.chiefComplaints.length > 0) {
+      lines.push(`\n*CHIEF COMPLAINTS:*`);
+      clinical.chiefComplaints.forEach((c) => {
+        const hopi = clinical.microHopi ? clinical.microHopi[c.name] : undefined;
+        const details = [hopi?.duration, hopi?.onsetCourse].filter(Boolean).join(', ');
+        lines.push(`• ${c.name}${details ? ` (${details})` : ''}`);
+      });
     }
 
-    if (activeTab === 'labs' && labOrders.length > 0) {
+    if (medications.length > 0) {
+      lines.push(`\n*PRESCRIBED MEDICINES:*`);
+      medications.forEach((m) => {
+        lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
+      });
+    }
+
+    if (labOrders.length > 0) {
       lines.push(`\n*ORDERED LAB TESTS:*`);
       labOrders.forEach((l) => {
         lines.push(`• ${l.testName} (${l.department})`);
       });
+    }
+
+    if (advice.followUp) {
+      lines.push(`\n*FOLLOW-UP:* ${advice.followUp}`);
     }
 
     const message = lines.join('\n');
@@ -224,6 +237,40 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
       : `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, '_blank');
+  };
+
+  const handleDownloadPng = async () => {
+    setIsExportingPng(true);
+    try {
+      if (patient.fullName && patient.phoneNumber) {
+        await savePatientToCache(patient);
+      }
+      const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
+      const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
+      const { prefix } = getDocPrefixAndTitle();
+      const filename = `${prefix}_${safeName}_${dateStr}.png`;
+
+      const result = await exportA4DocumentToPng({
+        type: activeTab,
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+      });
+
+      const link = document.createElement('a');
+      link.href = result.dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Failed to export PNG:', err);
+    } finally {
+      setIsExportingPng(false);
+    }
   };
 
   const handlePrint = () => {
@@ -352,13 +399,29 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             <span>{isSharing ? 'Sharing...' : shareSuccess ? 'Shared' : 'Share'}</span>
           </button>
 
+          {/* Save PNG Button */}
+          <button
+            type="button"
+            onClick={handleDownloadPng}
+            disabled={isExportingPng || isExporting || isSharing}
+            className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition-colors text-xs font-semibold disabled:opacity-50"
+            title="Download Crystal-Clear 300 DPI PNG Image"
+          >
+            {isExportingPng ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+            ) : (
+              <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
+            )}
+            <span>PNG</span>
+          </button>
+
           {/* Export PDF Button */}
           <button
             type="button"
             onClick={handleDownloadPdf}
-            disabled={isExporting || isSharing}
+            disabled={isExporting || isSharing || isExportingPng}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] transition-all shadow-xs disabled:opacity-50"
-            title="Download High-Definition A4 PDF"
+            title="Download High-Definition A4 PDF (Converted from PNG)"
           >
             {isExporting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

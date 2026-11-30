@@ -104,7 +104,8 @@ export const exportA4Document = async ({
     await document.fonts.ready;
   }
 
-  // Create clean in-viewport container with opacity 0 to guarantee full subpixel antialiasing and true font metrics
+  // Create clean in-viewport container placed behind page content (zIndex: -9999)
+  // CRITICAL: Must have opacity: 1 and visibility: visible so html2canvas renders all fonts, colors and borders with 100% fidelity
   const container = document.createElement('div');
   container.style.position = 'fixed';
   container.style.top = '0';
@@ -112,8 +113,9 @@ export const exportA4Document = async ({
   container.style.width = '210mm';
   container.style.backgroundColor = '#ffffff';
   container.style.zIndex = '-9999';
-  container.style.opacity = '0';
   container.style.pointerEvents = 'none';
+  container.style.opacity = '1';
+  container.style.visibility = 'visible';
   document.body.appendChild(container);
 
   try {
@@ -141,6 +143,82 @@ export const exportA4Document = async ({
 
     root.unmount();
     return pdf;
+  } finally {
+    if (container.parentNode) {
+      container.parentNode.removeChild(container);
+    }
+  }
+};
+
+/**
+ * Renders any A4 document type to an ultra-high-resolution (300 DPI) lossless PNG data URL.
+ */
+export const exportA4DocumentToPng = async ({
+  type,
+  doctorHeader,
+  patient,
+  clinical,
+  medications,
+  labOrders,
+  advice,
+}: ExportA4DocumentProps): Promise<{ dataUrl: string; width: number; height: number; blob: Blob }> => {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+
+  const container = document.createElement('div');
+  container.style.position = 'fixed';
+  container.style.top = '0';
+  container.style.left = '0';
+  container.style.width = '210mm';
+  container.style.backgroundColor = '#ffffff';
+  container.style.zIndex = '-9999';
+  container.style.pointerEvents = 'none';
+  container.style.opacity = '1';
+  container.style.visibility = 'visible';
+  document.body.appendChild(container);
+
+  try {
+    const root = createRoot(container);
+    await new Promise<void>((resolve) => {
+      root.render(
+        <div style={{ width: '210mm', backgroundColor: '#ffffff' }}>
+          <A4DocumentTemplate
+            type={type}
+            doctorHeader={doctorHeader}
+            patient={patient}
+            clinical={clinical}
+            medications={medications}
+            labOrders={labOrders}
+            advice={advice}
+          />
+        </div>
+      );
+      setTimeout(resolve, 250);
+    });
+
+    const targetEl = (container.firstElementChild as HTMLElement) || container;
+    const canvas = await html2canvas(targetEl, {
+      scale: 3, // 300 DPI high-definition razor-sharp rendering
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff',
+      windowWidth: 1200,
+    });
+
+    const dataUrl = canvas.toDataURL('image/png');
+    root.unmount();
+
+    const blob = await new Promise<Blob>((resolve) => {
+      canvas.toBlob((b) => resolve(b || new Blob()), 'image/png');
+    });
+
+    return {
+      dataUrl,
+      width: canvas.width,
+      height: canvas.height,
+      blob,
+    };
   } finally {
     if (container.parentNode) {
       container.parentNode.removeChild(container);
