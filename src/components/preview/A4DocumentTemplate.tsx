@@ -113,9 +113,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       style={{
         width: '210mm',
         minHeight: '297mm',
-        padding: '8mm 12mm 6mm 12mm',
+        padding: '7mm 10mm 5mm 10mm',
         boxSizing: 'border-box',
-        overflowWrap: 'break-word',
         fontFamily: "'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', -apple-system, sans-serif",
         lineHeight: 1.35,
         color: '#1e293b',
@@ -154,13 +153,13 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             {(doctorHeader.contactNumber || doctorHeader.opdTimings) && (
               <div className="text-[8.5px] text-[#64748b] leading-normal flex flex-wrap items-center gap-x-2 pt-0.5">
                 {doctorHeader.contactNumber && (
-                  <span>Ph: {doctorHeader.contactNumber}</span>
+                  <span className="whitespace-nowrap">Ph: {doctorHeader.contactNumber}</span>
                 )}
                 {doctorHeader.contactNumber && doctorHeader.opdTimings && (
                   <span>•</span>
                 )}
                 {doctorHeader.opdTimings && (
-                  <span>OPD: {doctorHeader.opdTimings}</span>
+                  <span className="whitespace-nowrap">OPD: {doctorHeader.opdTimings}</span>
                 )}
               </div>
             )}
@@ -185,7 +184,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           style={{ backgroundColor: '#f1fbfd' }}
         >
           {/* Row 1: Patient Name, UHID, Age/Sex/LMP, Visit Type */}
-          <div className="grid grid-cols-[28%_22%_32%_18%] gap-x-3 items-center">
+          <div className="grid grid-cols-[27%_21%_30%_22%] gap-x-3 items-center">
             <div className="flex flex-col justify-center min-w-0">
               <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5 whitespace-nowrap">
                 PATIENT NAME
@@ -232,7 +231,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           <div className="border-t border-[#d1f0f4]/80 my-2"></div>
 
           {/* Row 2: Phone, Occupation, Address, Allergies (aligned with Row 1) */}
-          <div className="grid grid-cols-[24%_22%_30%_24%] gap-x-3 items-center">
+          <div className="grid grid-cols-[27%_21%_30%_22%] gap-x-3 items-center">
             <div className="flex flex-col justify-center min-w-0">
               <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider leading-normal mb-0.5 whitespace-nowrap">
                 PHONE
@@ -313,8 +312,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                         key={c.id}
                         className="py-1 px-2.5 rounded bg-[#f1fbfd]/50 border border-[#d1f0f4]/50 flex flex-col gap-0.5"
                       >
-                        <div className="flex justify-between items-start gap-2">
-                          <span className="font-bold text-[#1e293b] text-[9.5px] uppercase tracking-wide leading-snug">
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="flex-1 min-w-0 font-bold text-[#1e293b] text-[9.5px] uppercase tracking-wide leading-snug whitespace-normal break-normal">
                             {c.name}
                           </span>
                           {durOnset && (
@@ -510,8 +509,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                         <th className="w-[36%] p-1.5 align-middle text-left font-bold">Generic Medicine</th>
                         <th className="w-[16%] p-1.5 align-middle text-left font-bold">Form & Strength</th>
                         <th className="w-[28%] p-1.5 align-middle text-left font-bold">Freq & Timing</th>
-                        <th className="w-[10%] p-1.5 align-middle text-center font-bold">Duration</th>
-                        <th className="w-[10%] p-1.5 align-middle text-center font-bold">Total Qty</th>
+                        <th className="w-[10%] p-1.5 align-middle text-center font-bold whitespace-nowrap">Duration</th>
+                        <th className="w-[10%] p-1.5 align-middle text-center font-bold whitespace-nowrap">Total Qty</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -548,10 +547,10 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                                 </div>
                               )}
                             </td>
-                            <td className="w-[10%] p-1.5 align-middle text-center font-medium text-[#1e293b] text-[9px]">
+                            <td className="w-[10%] p-1.5 align-middle text-center font-medium text-[#1e293b] text-[9px] whitespace-nowrap">
                               {m.duration}
                             </td>
-                            <td className="w-[10%] p-1.5 align-middle text-center font-mono font-bold text-[#013c44] text-[9px]">
+                            <td className="w-[10%] p-1.5 align-middle text-center font-mono font-bold text-[#013c44] text-[9px] whitespace-nowrap">
                               {m.totalQuantity}
                             </td>
                           </tr>
@@ -930,7 +929,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       {/* ========================================================
           SIGNATURE & DOCTOR AUTHENTICATION SECTION
           ======================================================== */}
-      <div className="mt-4 pt-2 pb-2" style={{ breakInside: 'avoid' }}>
+      <div className="mt-2 pt-1 pb-1" style={{ breakInside: 'avoid' }}>
         {/* Doctor Physical Signature */}
         <div className="flex justify-end">
           <div className="w-52 text-right">
@@ -947,6 +946,28 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* ========================================================
+          DOCUMENT FOOTER & METADATA
+          ======================================================== */}
+      <div className="mt-auto pt-2 border-t border-[#013c44]/20 flex justify-between items-center text-[7.5px] text-[#64748b]" style={{ breakInside: 'avoid' }}>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="font-bold text-[#013c44]">
+            {doctorHeader.clinicName || 'Nirmaya Care'}
+          </span>
+          <span>•</span>
+          <span>Please bring this prescription slip on your follow-up visit</span>
+          <span>•</span>
+          <span>Not valid for medico-legal purposes</span>
+        </div>
+        <div className="flex items-center gap-1.5 font-medium shrink-0">
+          {doctorHeader.contactNumber && (
+            <span className="whitespace-nowrap">Helpline: {doctorHeader.contactNumber}</span>
+          )}
+          {doctorHeader.contactNumber && <span>•</span>}
+          <span className="font-bold text-[#013c44]">Computer-Generated OPD Slip</span>
         </div>
       </div>
     </div>

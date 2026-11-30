@@ -444,23 +444,33 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       >
         <div
           style={{
-            transform: `scale(${scaleFactor})`,
-            transformOrigin: 'top center',
-            transition: 'transform 0.15s ease-out',
-            marginBottom: zoomMode === 'fit' ? `${(1 - scaleFactor) * -297 * 3.779}px` : '0px',
+            width: zoomMode === 'fit' ? `${794 * scaleFactor}px` : '794px',
+            overflow: 'visible',
+            display: 'flex',
+            justifyContent: 'center',
           }}
-          className="shadow-xl rounded-sm transition-transform"
         >
-          <div ref={docRef}>
-            <A4DocumentTemplate
-              type={activeTab}
-              doctorHeader={doctorHeader}
-              patient={patient}
-              clinical={clinical}
-              medications={medications}
-              labOrders={labOrders}
-              advice={advice}
-            />
+          <div
+            style={{
+              width: '794px',
+              transform: `scale(${scaleFactor})`,
+              transformOrigin: 'top left',
+              transition: 'transform 0.15s ease-out',
+              marginBottom: zoomMode === 'fit' ? `${(1 - scaleFactor) * -297 * 3.779}px` : '0px',
+            }}
+            className="shadow-xl rounded-sm transition-transform shrink-0"
+          >
+            <div ref={docRef}>
+              <A4DocumentTemplate
+                type={activeTab}
+                doctorHeader={doctorHeader}
+                patient={patient}
+                clinical={clinical}
+                medications={medications}
+                labOrders={labOrders}
+                advice={advice}
+              />
+            </div>
           </div>
         </div>
       </div>

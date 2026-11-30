@@ -87,9 +87,12 @@ export const exportHtmlToPdf = async (
   const imgHeight = (img.naturalHeight * imgWidth) / img.naturalWidth;
 
   // Single page fit with proportional aspect ratio preservation
+  // If the rendered content is within ~15% of A4 height (up to 342mm),
+  // auto-fit to a single page so the prescription/OPD record never leaves
+  // an awkward 2-3 lines on a mostly blank second page.
   if (imgHeight <= pageHeight) {
     pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
-  } else if (imgHeight <= pageHeight + 25) {
+  } else if (imgHeight <= pageHeight + 45) {
     const scale = pageHeight / imgHeight;
     const scaledWidth = imgWidth * scale;
     const offsetX = (imgWidth - scaledWidth) / 2;
