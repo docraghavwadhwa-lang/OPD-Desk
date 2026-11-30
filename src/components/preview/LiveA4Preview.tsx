@@ -10,6 +10,8 @@ import {
   ZoomIn,
   Loader2,
   CheckCircle2,
+  Share2,
+  MessageCircle,
 } from 'lucide-react';
 import { DoctorHeader } from '../../types/doctor';
 import { PatientDetails } from '../../types/patient';
@@ -18,7 +20,7 @@ import { MedicationItem } from '../../types/prescription';
 import { LabOrderItem } from '../../types/labs';
 import { AdviceDetails } from '../../types';
 import { A4DocumentTemplate, A4DocType } from './A4DocumentTemplate';
-import { exportHtmlToPdf } from '../../utils/pdf/htmlPdfExport';
+import { exportA4Document } from '../../utils/pdf/htmlPdfExport';
 import { savePatientToCache } from '../../utils/storage';
 
 interface LiveA4PreviewProps {
@@ -76,8 +78,22 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     return () => window.removeEventListener('resize', updateScale);
   }, [zoomMode]);
 
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareSuccess, setShareSuccess] = useState(false);
+
+  const getDocPrefixAndTitle = () => {
+    switch (activeTab) {
+      case 'prescription':
+        return { prefix: 'Prescription_Rx', title: 'PRESCRIPTION SLIP' };
+      case 'labs':
+        return { prefix: 'Lab_Orders', title: 'LAB ORDERS' };
+      case 'record':
+      default:
+        return { prefix: 'OPD_Visit_Sheet', title: 'OPD VISIT SHEET' };
+    }
+  };
+
   const handleDownloadPdf = async () => {
-    if (!docRef.current) return;
     setIsExporting(true);
     setExportSuccess(false);
     try {
@@ -86,15 +102,20 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       }
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
-      const prefix =
-        activeTab === 'record'
-          ? 'OPD_Visit_Sheet'
-          : activeTab === 'prescription'
-          ? 'Prescription_Rx'
-          : 'Lab_Orders';
+      const { prefix } = getDocPrefixAndTitle();
       const filename = `${prefix}_${safeName}_${dateStr}.pdf`;
 
-      await exportHtmlToPdf(docRef.current, filename);
+      // Export using unscaled high-definition pipeline (scale: 3, lossless PNG)
+      await exportA4Document({
+        type: activeTab,
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+        filename,
+      });
       setExportSuccess(true);
       setTimeout(() => setExportSuccess(false), 3000);
     } catch (err) {
@@ -104,6 +125,107 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     }
   };
 
+  const handleShare = async () => {
+    setIsSharing(true);
+    setShareSuccess(false);
+    try {
+      if (patient.fullName && patient.phoneNumber) {
+        await savePatientToCache(patient);
+      }
+      const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
+      const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
+      const { prefix, title } = getDocPrefixAndTitle();
+      const filename = `${prefix}_${safeName}_${dateStr}.pdf`;
+
+      const pdf = await exportA4Document({
+        type: activeTab,
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+      });
+
+      let fileShared = false;
+      // 1. Try Native Web Share API with PDF file
+      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+        try {
+          const blob = pdf.output('blob');
+          const file = new File([blob], filename, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `${patient.fullName || 'Patient'} - ${title}`,
+              text: `OPD Consultation Document for ${patient.fullName || 'Patient'}`,
+              files: [file],
+            });
+            fileShared = true;
+            setShareSuccess(true);
+            setTimeout(() => setShareSuccess(false), 3000);
+          }
+        } catch (shareErr: any) {
+          if (shareErr.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+
+      // 2. If native share sheet is unavailable, download PDF and open WhatsApp
+      if (!fileShared) {
+        pdf.save(filename);
+        openWhatsAppSummary();
+        setShareSuccess(true);
+        setTimeout(() => setShareSuccess(false), 3000);
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const openWhatsAppSummary = () => {
+    const rawPhone = (patient.phoneNumber || '').replace(/[^0-9]/g, '');
+    const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+    const { title } = getDocPrefixAndTitle();
+
+    const lines = [
+      `*${doctorHeader.clinicName || 'OPD CLINICAL CARE'}*`,
+      `*Doctor:* ${doctorHeader.doctorName || 'Doctor'} (${doctorHeader.qualifications || 'MBBS'})`,
+      `*Document:* ${title}`,
+      `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
+      `-----------------------------`,
+      `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
+      patient.age ? `*Age/Sex:* ${patient.age} Y / ${patient.sex || ''}` : '',
+      clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
+    ].filter(Boolean);
+
+    if (activeTab === 'prescription' || activeTab === 'record') {
+      if (medications.length > 0) {
+        lines.push(`\n*PRESCRIBED MEDICINES:*`);
+        medications.forEach((m) => {
+          lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
+        });
+      }
+      if (advice.followUp) {
+        lines.push(`\n*FOLLOW-UP:* ${advice.followUp}`);
+      }
+    }
+
+    if (activeTab === 'labs' && labOrders.length > 0) {
+      lines.push(`\n*ORDERED LAB TESTS:*`);
+      labOrders.forEach((l) => {
+        lines.push(`• ${l.testName} (${l.department})`);
+      });
+    }
+
+    const message = lines.join('\n');
+    const waUrl = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank');
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -111,7 +233,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
   return (
     <div className="flex flex-col h-full bg-slate-100/90 rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
       {/* Top Preview Control Bar */}
-      <div className="bg-white px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="no-print bg-white px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
         {/* Document Navigation Tabs */}
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
           {/* Tab 1: Consultation Record */}
@@ -196,17 +318,47 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             type="button"
             onClick={handlePrint}
             className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-            title="Print Document"
+            title="Print Document via Browser (Vector A4)"
           >
             <Printer className="w-3.5 h-3.5" />
+          </button>
+
+          {/* WhatsApp Direct Share */}
+          <button
+            type="button"
+            onClick={openWhatsAppSummary}
+            className="flex items-center gap-1 p-1.5 px-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors text-xs font-semibold"
+            title="Share Summary to Patient via WhatsApp"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="hidden sm:inline">WhatsApp</span>
+          </button>
+
+          {/* Share PDF Button */}
+          <button
+            type="button"
+            onClick={handleShare}
+            disabled={isSharing || isExporting}
+            className="flex items-center gap-1 p-1.5 px-2.5 rounded-lg border border-[#4ba09f]/40 bg-[#f1fbfd] text-[#013c44] hover:bg-[#e0f4f7] transition-colors text-xs font-bold disabled:opacity-50"
+            title="Share PDF via Native Share / WhatsApp"
+          >
+            {isSharing ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+            ) : shareSuccess ? (
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5 text-[#013c44]" />
+            )}
+            <span>{isSharing ? 'Sharing...' : shareSuccess ? 'Shared' : 'Share'}</span>
           </button>
 
           {/* Export PDF Button */}
           <button
             type="button"
             onClick={handleDownloadPdf}
-            disabled={isExporting}
+            disabled={isExporting || isSharing}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] transition-all shadow-xs disabled:opacity-50"
+            title="Download High-Definition A4 PDF"
           >
             {isExporting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

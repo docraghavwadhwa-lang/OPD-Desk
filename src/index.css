@@ -16,13 +16,24 @@
 @media print {
   body {
     background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   header, footer, nav, .no-print {
     display: none !important;
   }
   @page {
     size: A4 portrait;
-    margin: 0;
+    margin: 8mm;
+  }
+  .a4-document-root {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
   }
 }
 

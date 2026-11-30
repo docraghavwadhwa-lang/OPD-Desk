@@ -37,14 +37,15 @@ export const exportHtmlToPdf = async (
   }
 
   const canvas = await html2canvas(element, {
-    scale: 2.5, // 240+ DPI crisp text rendering
+    scale: 3, // 300 DPI high-definition razor-sharp rendering
     useCORS: true,
     logging: false,
     backgroundColor: '#ffffff',
-    windowWidth: 1024,
+    windowWidth: 1200,
   });
 
-  const imgData = canvas.toDataURL('image/jpeg', 0.98);
+  // Lossless PNG: eliminates all JPEG compression blur, ringing artifacts and edge distortion
+  const imgData = canvas.toDataURL('image/png');
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -56,30 +57,25 @@ export const exportHtmlToPdf = async (
   const pageHeight = 297; // A4 height in mm
   const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-  // If the document height is within single-page bounds (with a generous 15mm leeway for subpixel rounding),
-  // fit onto 1 crisp A4 page without spilling over onto an awkward empty 2nd page while preserving exact aspect ratio.
+  // Single page fit with proportional aspect ratio preservation
   if (imgHeight <= pageHeight) {
-    // Fits natively without scaling
-    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
-  } else if (imgHeight <= pageHeight + 16) {
-    // Slight overflow within leeway: scale proportionally to prevent letter squashing/stretching
+    pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+  } else if (imgHeight <= pageHeight + 18) {
     const scale = pageHeight / imgHeight;
     const scaledWidth = imgWidth * scale;
     const offsetX = (imgWidth - scaledWidth) / 2;
-    pdf.addImage(imgData, 'JPEG', offsetX, 0, scaledWidth, pageHeight, undefined, 'FAST');
+    pdf.addImage(imgData, 'PNG', offsetX, 0, scaledWidth, pageHeight, undefined, 'FAST');
   } else {
     let heightLeft = imgHeight;
     let position = 0;
 
-    // Add first page
-    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
     heightLeft -= pageHeight;
 
-    // Multi-page overflow for very long records
     while (heightLeft > 10) {
       position = heightLeft - imgHeight;
       pdf.addPage();
-      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
       heightLeft -= pageHeight;
     }
   }
@@ -108,14 +104,15 @@ export const exportA4Document = async ({
     await document.fonts.ready;
   }
 
-  // Create temporary offscreen container attached to DOM
+  // Create clean in-viewport container with opacity 0 to guarantee full subpixel antialiasing and true font metrics
   const container = document.createElement('div');
   container.style.position = 'fixed';
-  container.style.left = '-9999px';
   container.style.top = '0';
+  container.style.left = '0';
   container.style.width = '210mm';
   container.style.backgroundColor = '#ffffff';
   container.style.zIndex = '-9999';
+  container.style.opacity = '0';
   container.style.pointerEvents = 'none';
   document.body.appendChild(container);
 
@@ -136,7 +133,7 @@ export const exportA4Document = async ({
         </div>
       );
       // Allow DOM mount, style computation and font layout cycle
-      setTimeout(resolve, 160);
+      setTimeout(resolve, 250);
     });
 
     const targetEl = (container.firstElementChild as HTMLElement) || container;

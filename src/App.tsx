@@ -271,16 +271,18 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
       <div>
         {/* Top Sticky Header */}
-        <Header
+        <div className="no-print">
+          <Header
           doctorHeader={doctorHeader}
           onOpenSettings={() => setIsDoctorModalOpen(true)}
           onOpenPatientLookup={() => setIsPatientModalOpen(true)}
           isBilingual={advice.isBilingual}
           onToggleBilingual={() => setAdvice((prev) => ({ ...prev, isBilingual: !prev.isBilingual }))}
         />
+        </div>
 
         {/* View Switcher for Screens below XL */}
-        <div className="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-center gap-2">
+        <div className="no-print xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => setMobileTab('form')}
@@ -309,7 +311,7 @@ export default function App() {
         <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
           <div className="xl:grid xl:grid-cols-12 xl:gap-6 items-start">
             {/* Left Column: Clinical Input Forms (7 of 12 columns) */}
-            <div className={`space-y-6 xl:col-span-7 ${mobileTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
+            <div className={`no-print space-y-6 xl:col-span-7 ${mobileTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
               {/* Section 1: Patient Particulars */}
               <PatientSection
                 patient={patient}

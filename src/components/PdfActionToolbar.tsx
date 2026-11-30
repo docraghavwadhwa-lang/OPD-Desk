@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, Pill, FlaskConical, Download, Eye, Loader2 } from 'lucide-react';
+import { FileText, Pill, FlaskConical, Download, Eye, Loader2, Share2, MessageCircle } from 'lucide-react';
 import { DoctorHeader } from '../types/doctor';
 import { PatientDetails } from '../types/patient';
 import { ClinicalWorkflowState } from '../types/clinical';
@@ -119,8 +119,76 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     }
   };
 
+  const handleShareDocument = async (type: 'record' | 'prescription' = medications.length > 0 ? 'prescription' : 'record') => {
+    setLoadingPdf('share');
+    try {
+      await beforeDownload();
+      const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
+      const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
+      const prefix = type === 'record' ? 'OPD_Visit_Sheet' : 'Prescription_Rx';
+      const filename = `${prefix}_${safeName}_${dateStr}.pdf`;
+
+      const pdf = await exportA4Document({
+        type,
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+      });
+
+      let fileShared = false;
+      if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+        try {
+          const blob = pdf.output('blob');
+          const file = new File([blob], filename, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `${patient.fullName || 'Patient'} - ${type === 'record' ? 'OPD Visit Sheet' : 'Prescription'}`,
+              text: `Medical document for ${patient.fullName || 'Patient'} from ${doctorHeader.clinicName || 'Clinic'}`,
+              files: [file],
+            });
+            fileShared = true;
+          }
+        } catch (e: any) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+
+      if (!fileShared) {
+        pdf.save(filename);
+        const rawPhone = (patient.phoneNumber || '').replace(/[^0-9]/g, '');
+        const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+        const lines = [
+          `*${doctorHeader.clinicName || 'OPD CLINICAL CARE'}*`,
+          `*Doctor:* ${doctorHeader.doctorName} (${doctorHeader.qualifications || 'MBBS'})`,
+          `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
+          `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
+          clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
+        ].filter(Boolean);
+
+        if (medications.length > 0) {
+          lines.push('\n*PRESCRIBED MEDICINES:*');
+          medications.forEach((m) => {
+            lines.push(`• *${m.genericName.toUpperCase()}* - ${m.frequency} (${m.duration})`);
+          });
+        }
+        if (advice.followUp) {
+          lines.push(`\n*Follow-Up:* ${advice.followUp}`);
+        }
+
+        const msg = lines.join('\n');
+        const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+      }
+    } finally {
+      setLoadingPdf(null);
+    }
+  };
+
   return (
-    <div className="sticky bottom-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-lg px-4 py-3">
+    <div className="no-print sticky bottom-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-lg px-4 py-3">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         {/* Left summary pill */}
         <div className="flex items-center gap-3">
@@ -142,8 +210,23 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
           </div>
         </div>
 
-        {/* 3 PDF Generation Action Buttons */}
+        {/* 3 PDF Generation Action Buttons + Share */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Share / WhatsApp Button */}
+          <button
+            type="button"
+            onClick={() => handleShareDocument(medications.length > 0 ? 'prescription' : 'record')}
+            disabled={loadingPdf !== null}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#013c44] bg-[#f1fbfd] hover:bg-[#e0f4f7] rounded-xl transition-colors border border-[#d1f0f4] shadow-xs disabled:opacity-60"
+            title="Share Document via WhatsApp or Native Share"
+          >
+            {loadingPdf === 'share' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5 text-[#013c44]" />
+            )}
+            <span>Share / WhatsApp</span>
+          </button>
           {/* 1. OPD Visit Sheet PDF */}
           <div className="inline-flex rounded-xl shadow-xs">
             <button

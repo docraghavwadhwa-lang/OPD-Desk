@@ -116,7 +116,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
   return (
     <div
-      className="a4-document-root bg-white text-[#1e293b] text-left mx-auto select-text shadow-sm flex flex-col justify-between"
+      className="a4-document-root bg-white text-[#1e293b] text-left mx-auto select-text shadow-sm flex flex-col"
       style={{
         width: '210mm',
         minHeight: '297mm',
@@ -132,7 +132,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       {/* ========================================================
           MAIN BODY CONTAINER
           ======================================================== */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex flex-col space-y-3">
         {/* ========================================================
             1. HEADER (Left: Clinic/Doctor Info, Right: Title/Date)
             ======================================================== */}
@@ -858,9 +858,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       </div>
 
       {/* ========================================================
-          BOTTOM ANCHORED SECTION: SIGNATURE & MARGIN
+          SIGNATURE & DOCTOR AUTHENTICATION SECTION
           ======================================================== */}
-      <div className="mt-4 pt-2 pb-6" style={{ breakInside: 'avoid' }}>
+      <div className="mt-8 pt-3 pb-6" style={{ breakInside: 'avoid' }}>
         {/* Doctor Physical Signature */}
         <div className="flex justify-end">
           <div className="w-52 text-right">
