@@ -66,7 +66,7 @@ export const exportHtmlToPdf = async (
   // Single page fit with proportional aspect ratio preservation
   if (imgHeight <= pageHeight) {
     pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
-  } else if (imgHeight <= pageHeight + 18) {
+  } else if (imgHeight <= pageHeight + 25) {
     const scale = pageHeight / imgHeight;
     const scaledWidth = imgWidth * scale;
     const offsetX = (imgWidth - scaledWidth) / 2;

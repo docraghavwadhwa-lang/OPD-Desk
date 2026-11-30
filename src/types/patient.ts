@@ -4,6 +4,7 @@ export interface PatientDetails {
   fullName: string;
   age: string;
   sex: 'Male' | 'Female' | 'Other' | '';
+  lmp?: string;
   occupation?: string;
   phoneNumber: string;
   address: string;

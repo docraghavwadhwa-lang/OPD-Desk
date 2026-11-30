@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash } from 'lucide-react';
+import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash, Calendar } from 'lucide-react';
 import { PatientDetails } from '../types/patient';
 import { lookupPatientByPhone, generateNextUhid } from '../utils/storage';
 
@@ -39,6 +39,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           fullName: match.fullName,
           age: match.age,
           sex: match.sex,
+          lmp: match.lmp || '',
           occupation: match.occupation || '',
           address: match.address,
           knownAllergies: match.knownAllergies || 'NKDA',
@@ -160,7 +161,14 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           <select
             name="sex"
             value={patient.sex}
-            onChange={handleInputChange}
+            onChange={(e) => {
+              const val = e.target.value as any;
+              onChange({
+                ...patient,
+                sex: val,
+                lmp: val === 'Female' ? patient.lmp || '' : '',
+              });
+            }}
             required
             className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           >
@@ -171,8 +179,29 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           </select>
         </div>
 
+        {/* LMP (Last Menstrual Period) - Conditionally shown for Female */}
+        {patient.sex === 'Female' && (
+          <div className="md:col-span-2 animate-in fade-in duration-200">
+            <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-[#4ba09f]" />
+                <span>LMP (Last Menstrual Period)</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Date / Status</span>
+            </label>
+            <input
+              type="text"
+              name="lmp"
+              value={patient.lmp || ''}
+              onChange={handleInputChange}
+              placeholder="e.g. 15 Nov 2026 or DD/MM/YYYY"
+              className="w-full px-3 py-2 text-sm border border-[#4ba09f]/60 bg-[#f1fbfd]/50 rounded-lg focus:ring-2 focus:ring-[#4ba09f] focus:bg-white text-slate-900 placeholder:text-slate-400 font-medium"
+            />
+          </div>
+        )}
+
         {/* Occupation */}
-        <div className="md:col-span-2">
+        <div className={patient.sex === 'Female' ? 'md:col-span-2' : 'md:col-span-2'}>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
             <Briefcase className="w-3 h-3 text-[#4ba09f]" /> Occupation
           </label>
@@ -239,20 +268,16 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               <AlertCircle className="w-3.5 h-3.5 text-[#013c44]" />
               <span>Known Drug Allergies (NKDA or specific drugs)</span>
             </label>
-            <button
-              type="button"
-              onClick={() => onChange({ ...patient, knownAllergies: 'NKDA' })}
-              className="text-[11px] text-[#013c44] hover:underline font-semibold"
-            >
-              Set NKDA (No Known Drug Allergies)
-            </button>
+            <span className="text-[11px] text-slate-500">
+              Indian Medico-legal rule: explicitly mention &quot;NKDA&quot; if none
+            </span>
           </div>
           <input
             type="text"
             name="knownAllergies"
             value={patient.knownAllergies}
             onChange={handleInputChange}
-            placeholder="NKDA or specify (e.g. Penicillin, Sulfa, NSAIDs)"
+            placeholder="NKDA (No Known Drug Allergies) or e.g. Penicillin, Sulfa"
             className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
           />
         </div>

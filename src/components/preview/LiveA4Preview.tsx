@@ -200,7 +200,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
       `-----------------------------`,
       `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
-      patient.age ? `*Age/Sex:* ${patient.age} Y / ${patient.sex || ''}` : '',
+      patient.age ? `*Age/Sex:* ${patient.age} Y / ${patient.sex || ''}${patient.sex === 'Female' && patient.lmp ? ` (LMP: ${patient.lmp})` : ''}` : '',
       patient.occupation ? `*Occupation:* ${patient.occupation}` : '',
       clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
     ].filter(Boolean);
