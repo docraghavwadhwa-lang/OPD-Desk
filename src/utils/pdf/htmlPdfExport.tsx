@@ -1,4 +1,4 @@
-import html2canvas from 'html2canvas';
+import { toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -24,28 +24,26 @@ export interface ExportA4DocumentProps {
 /**
  * Exports an authentic DOM element (rendered with A4DocumentTemplate)
  * directly to a crisp, print-ready A4 PDF.
- * Because it captures the browser's rendered DOM, complex fonts like
- * Noto Sans Devanagari (Hindi) and modern styles render with 100% fidelity.
+ * Uses html-to-image (SVG foreignObject) so the browser's native text and layout
+ * engine renders all modern fonts, letter-spacing, ligatures, and Hindi Unicode
+ * with 100% fidelity identical to the live preview.
  */
 export const exportHtmlToPdf = async (
   element: HTMLElement,
   filename?: string
 ): Promise<jsPDF> => {
-  // Ensure all fonts including Noto Sans Devanagari are loaded
+  // Ensure all fonts including Noto Sans Devanagari and Plus Jakarta Sans are loaded
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
 
-  const canvas = await html2canvas(element, {
-    scale: 3, // 300 DPI high-definition razor-sharp rendering
-    useCORS: true,
-    logging: false,
+  // Lossless 300 DPI capture using native browser rendering engine
+  const imgData = await toPng(element, {
+    pixelRatio: 3,
     backgroundColor: '#ffffff',
-    windowWidth: 1200,
+    cacheBust: true,
   });
 
-  // Lossless PNG: eliminates all JPEG compression blur, ringing artifacts and edge distortion
-  const imgData = canvas.toDataURL('image/png');
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -53,9 +51,17 @@ export const exportHtmlToPdf = async (
     compress: true,
   });
 
+  // Calculate actual pixel dimensions
+  const img = new Image();
+  img.src = imgData;
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = reject;
+  });
+
   const imgWidth = 210; // A4 width in mm
   const pageHeight = 297; // A4 height in mm
-  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const imgHeight = (img.naturalHeight * imgWidth) / img.naturalWidth;
 
   // Single page fit with proportional aspect ratio preservation
   if (imgHeight <= pageHeight) {
@@ -88,7 +94,7 @@ export const exportHtmlToPdf = async (
 
 /**
  * Renders any A4 document type offscreen using the authentic A4DocumentTemplate
- * component and exports it to PDF with complete Devanagari Unicode font fidelity.
+ * component and exports it to PDF with complete Devanagari Unicode and layout fidelity.
  */
 export const exportA4Document = async ({
   type,
@@ -104,18 +110,14 @@ export const exportA4Document = async ({
     await document.fonts.ready;
   }
 
-  // Create clean in-viewport container placed behind page content (zIndex: -9999)
-  // CRITICAL: Must have opacity: 1 and visibility: visible so html2canvas renders all fonts, colors and borders with 100% fidelity
+  // Create isolated offscreen container placed outside viewport so there is no visual flicker
   const container = document.createElement('div');
   container.style.position = 'fixed';
   container.style.top = '0';
-  container.style.left = '0';
+  container.style.left = '-10000px';
   container.style.width = '210mm';
   container.style.backgroundColor = '#ffffff';
-  container.style.zIndex = '-9999';
   container.style.pointerEvents = 'none';
-  container.style.opacity = '1';
-  container.style.visibility = 'visible';
   document.body.appendChild(container);
 
   try {
@@ -134,7 +136,7 @@ export const exportA4Document = async ({
           />
         </div>
       );
-      // Allow DOM mount, style computation and font layout cycle
+      // Allow DOM mount and layout cycle
       setTimeout(resolve, 250);
     });
 
@@ -169,13 +171,10 @@ export const exportA4DocumentToPng = async ({
   const container = document.createElement('div');
   container.style.position = 'fixed';
   container.style.top = '0';
-  container.style.left = '0';
+  container.style.left = '-10000px';
   container.style.width = '210mm';
   container.style.backgroundColor = '#ffffff';
-  container.style.zIndex = '-9999';
   container.style.pointerEvents = 'none';
-  container.style.opacity = '1';
-  container.style.visibility = 'visible';
   document.body.appendChild(container);
 
   try {
@@ -198,25 +197,32 @@ export const exportA4DocumentToPng = async ({
     });
 
     const targetEl = (container.firstElementChild as HTMLElement) || container;
-    const canvas = await html2canvas(targetEl, {
-      scale: 3, // 300 DPI high-definition razor-sharp rendering
-      useCORS: true,
-      logging: false,
+    const dataUrl = await toPng(targetEl, {
+      pixelRatio: 3,
       backgroundColor: '#ffffff',
-      windowWidth: 1200,
+      cacheBust: true,
     });
 
-    const dataUrl = canvas.toDataURL('image/png');
-    root.unmount();
+    const img = new Image();
+    img.src = dataUrl;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = reject;
+    });
 
     const blob = await new Promise<Blob>((resolve) => {
-      canvas.toBlob((b) => resolve(b || new Blob()), 'image/png');
+      fetch(dataUrl)
+        .then((res) => res.blob())
+        .then((b) => resolve(b))
+        .catch(() => resolve(new Blob([], { type: 'image/png' })));
     });
+
+    root.unmount();
 
     return {
       dataUrl,
-      width: canvas.width,
-      height: canvas.height,
+      width: img.naturalWidth,
+      height: img.naturalHeight,
       blob,
     };
   } finally {
