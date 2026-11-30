@@ -403,6 +403,7 @@ export const generateCaseSheetPdf = (
 
   // 10. Clean Physical Signature Line (Anchored bottom right)
   drawDoctorSignatureBox(doc, doctorHeader, currentY + 6);
+  drawFooter(doc, doctorHeader);
 
   return doc;
 };

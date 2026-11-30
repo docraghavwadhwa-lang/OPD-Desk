@@ -56,19 +56,25 @@ export const exportHtmlToPdf = async (
   const pageHeight = 297; // A4 height in mm
   const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-  let heightLeft = imgHeight;
-  let position = 0;
+  // If the document height is within single-page bounds (with a generous 15mm leeway for subpixel rounding),
+  // fit onto 1 crisp A4 page without spilling over onto an awkward empty 2nd page.
+  if (imgHeight <= pageHeight + 15) {
+    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, pageHeight, undefined, 'FAST');
+  } else {
+    let heightLeft = imgHeight;
+    let position = 0;
 
-  // Add first page
-  pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-  heightLeft -= pageHeight;
-
-  // Handle multi-page overflow if needed
-  while (heightLeft > 5) {
-    position = heightLeft - imgHeight;
-    pdf.addPage();
+    // Add first page
     pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
     heightLeft -= pageHeight;
+
+    // Multi-page overflow for very long records
+    while (heightLeft > 10) {
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      heightLeft -= pageHeight;
+    }
   }
 
   if (filename) {

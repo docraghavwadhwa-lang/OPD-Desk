@@ -166,6 +166,7 @@ export const generatePrescriptionSlipPdf = (
 
   // 4. Clean Physical Signature Line (Anchored near bottom right)
   drawDoctorSignatureBox(doc, doctorHeader, currentY + 6);
+  drawFooter(doc, doctorHeader);
 
   return doc;
 };

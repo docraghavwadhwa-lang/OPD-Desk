@@ -215,7 +215,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
           Follow-up Instructions (Review in OPD):
         </label>
         <div className="flex flex-wrap gap-2 mb-2">
-          {['Review after 3 days with reports', 'Review after 5 days', 'Review after 1 week', 'Review SOS if symptoms worsen'].map((fu) => (
+          {['Review after 3 days, or SOS if symptoms worsen', 'Review after 3 days with reports', 'Review after 5 days', 'Review after 1 week', 'Review SOS if symptoms worsen'].map((fu) => (
             <button
               key={fu}
               type="button"

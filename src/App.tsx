@@ -93,11 +93,11 @@ export default function App() {
   // 6. Advice & Language Mode State
   const [advice, setAdvice] = useState<AdviceDetails>({
     isBilingual: true, // Default to Bilingual (English + pure Devanagari Hindi)
-    generalAdvice: ['rest_plenty', 'take_after_food'],
+    generalAdvice: [], // Removed autoselection per user request
     customAdvice: '',
-    redFlags: ['red_flag_fever'],
+    redFlags: [], // Removed autoselection per user request
     customRedFlags: '',
-    followUp: 'Review after 3 days with investigation reports, or SOS if symptoms worsen',
+    followUp: 'Review after 3 days, or SOS if symptoms worsen',
   });
 
   // Complaint toggles
