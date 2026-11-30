@@ -88,7 +88,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
       const prefix =
         activeTab === 'record'
-          ? 'Consultation_Record'
+          ? 'OPD_Visit_Sheet'
           : activeTab === 'prescription'
           ? 'Prescription_Rx'
           : 'Lab_Orders';
@@ -125,7 +125,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Consultation Record</span>
+            <span>OPD Visit Sheet</span>
           </button>
 
           {/* Tab 2: Prescription */}

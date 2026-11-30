@@ -66,6 +66,7 @@ export default function App() {
       bp: '',
       pulse: '',
       temp: '',
+      tempUnit: '°F',
       spo2: '',
       rr: '',
       weight: '',

@@ -142,7 +142,7 @@ export const generatePrescriptionSlipPdf = (
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.5);
       doc.setTextColor(...COLOR_PRIMARY);
-      doc.text(`[!] ${item!.english}`, MARGIN_LEFT + 2, currentY);
+      doc.text(`• ${item!.english}`, MARGIN_LEFT + 2, currentY);
       currentY += 3.5;
 
       if (advice.isBilingual && item!.hindi) {

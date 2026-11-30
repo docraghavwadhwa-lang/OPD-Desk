@@ -6,9 +6,7 @@ import { ClinicalWorkflowState } from '../types/clinical';
 import { MedicationItem } from '../types/prescription';
 import { LabOrderItem } from '../types/labs';
 import { AdviceDetails } from '../types';
-import { generateCaseSheetPdf } from '../utils/pdf/caseSheetPdf';
-import { generatePrescriptionSlipPdf } from '../utils/pdf/prescriptionSlipPdf';
-import { generateLabOrdersPdf } from '../utils/pdf/labOrdersPdf';
+import { exportA4Document } from '../utils/pdf/htmlPdfExport';
 import { savePatientToCache } from '../utils/storage';
 
 interface PdfActionToolbarProps {
@@ -28,7 +26,6 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
   medications,
   labOrders,
   advice,
-  onScrollToPreview,
 }) => {
   const [loadingPdf, setLoadingPdf] = useState<string | null>(null);
 
@@ -40,13 +37,21 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     }
   };
 
-  const handleDownloadCaseSheet = async () => {
-    setLoadingPdf('casesheet');
+  const handleDownloadVisitSheet = async () => {
+    setLoadingPdf('visit_sheet');
     try {
       await beforeDownload();
-      const doc = generateCaseSheetPdf(doctorHeader, patient, clinical, medications, labOrders, advice);
-      const filename = `Consultation_Record_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
-      doc.save(filename);
+      const filename = `OPD_Visit_Sheet_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
+      await exportA4Document({
+        type: 'record',
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+        filename,
+      });
     } finally {
       setLoadingPdf(null);
     }
@@ -56,9 +61,17 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     setLoadingPdf('prescription');
     try {
       await beforeDownload();
-      const doc = generatePrescriptionSlipPdf(doctorHeader, patient, medications, advice);
       const filename = `Prescription_Rx_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
-      doc.save(filename);
+      await exportA4Document({
+        type: 'prescription',
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+        filename,
+      });
     } finally {
       setLoadingPdf(null);
     }
@@ -69,36 +82,41 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     setLoadingPdf('labs');
     try {
       await beforeDownload();
-      const provDiag = [
-        ...(clinical.workingDiagnosis.selected || []),
-        clinical.workingDiagnosis.others,
-      ].filter(Boolean).join('; ');
-
-      const doc = generateLabOrdersPdf(doctorHeader, patient, labOrders, provDiag, advice.isBilingual);
       const filename = `Lab_Orders_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
-      doc.save(filename);
+      await exportA4Document({
+        type: 'labs',
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+        filename,
+      });
     } finally {
       setLoadingPdf(null);
     }
   };
 
-  const handlePreviewPdf = async (type: 'casesheet' | 'prescription' | 'labs') => {
-    await beforeDownload();
-    let doc;
-    if (type === 'casesheet') {
-      doc = generateCaseSheetPdf(doctorHeader, patient, clinical, medications, labOrders, advice);
-    } else if (type === 'prescription') {
-      doc = generatePrescriptionSlipPdf(doctorHeader, patient, medications, advice);
-    } else {
-      if (labOrders.length === 0) return;
-      const provDiag = [
-        ...(clinical.workingDiagnosis.selected || []),
-        clinical.workingDiagnosis.others,
-      ].filter(Boolean).join('; ');
-      doc = generateLabOrdersPdf(doctorHeader, patient, labOrders, provDiag, advice.isBilingual);
+  const handlePreviewPdf = async (type: 'record' | 'prescription' | 'labs') => {
+    if (type === 'labs' && labOrders.length === 0) return;
+    setLoadingPdf(`preview_${type}`);
+    try {
+      await beforeDownload();
+      const pdf = await exportA4Document({
+        type,
+        doctorHeader,
+        patient,
+        clinical,
+        medications,
+        labOrders,
+        advice,
+      });
+      const blobUrl = pdf.output('bloburl');
+      window.open(blobUrl, '_blank');
+    } finally {
+      setLoadingPdf(null);
     }
-    const blobUrl = doc.output('bloburl');
-    window.open(blobUrl, '_blank');
   };
 
   return (
@@ -126,30 +144,35 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
 
         {/* 3 PDF Generation Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* 1. Outpatient Consultation Record PDF */}
+          {/* 1. OPD Visit Sheet PDF */}
           <div className="inline-flex rounded-xl shadow-xs">
             <button
               type="button"
-              onClick={handleDownloadCaseSheet}
+              onClick={handleDownloadVisitSheet}
               disabled={loadingPdf !== null}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200/90 rounded-l-xl transition-colors border border-r-0 border-slate-300"
-              title="Download Outpatient Consultation Record PDF"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200/90 rounded-l-xl transition-colors border border-r-0 border-slate-300 disabled:opacity-60"
+              title="Download OPD Visit Sheet PDF"
             >
-              {loadingPdf === 'casesheet' ? (
+              {loadingPdf === 'visit_sheet' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
               ) : (
                 <FileText className="w-3.5 h-3.5 text-[#013c44]" />
               )}
-              <span>Consultation Record</span>
+              <span>OPD Visit Sheet</span>
               <Download className="w-3 h-3 text-slate-400" />
             </button>
             <button
               type="button"
-              onClick={() => handlePreviewPdf('casesheet')}
-              className="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-r-xl border border-slate-300"
-              title="Preview Consultation Record in Browser"
+              onClick={() => handlePreviewPdf('record')}
+              disabled={loadingPdf !== null}
+              className="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-r-xl border border-slate-300 disabled:opacity-60"
+              title="Preview OPD Visit Sheet in Browser"
             >
-              <Eye className="w-3.5 h-3.5" />
+              {loadingPdf === 'preview_record' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
 
@@ -159,7 +182,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
               type="button"
               onClick={handleDownloadPrescription}
               disabled={loadingPdf !== null}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-l-xl transition-colors border border-r-0 border-[#013c44]"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-l-xl transition-colors border border-r-0 border-[#013c44] disabled:opacity-60"
               title="Download Prescription Slip (Rx) PDF"
             >
               {loadingPdf === 'prescription' ? (
@@ -173,10 +196,15 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
             <button
               type="button"
               onClick={() => handlePreviewPdf('prescription')}
-              className="p-2 text-white bg-[#024f5a] hover:bg-[#035f6d] rounded-r-xl border border-[#024f5a]"
+              disabled={loadingPdf !== null}
+              className="p-2 text-white bg-[#024f5a] hover:bg-[#035f6d] rounded-r-xl border border-[#024f5a] disabled:opacity-60"
               title="Preview Prescription Slip in Browser"
             >
-              <Eye className="w-3.5 h-3.5" />
+              {loadingPdf === 'preview_prescription' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
 
@@ -190,7 +218,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
                 labOrders.length > 0
                   ? 'bg-slate-100 text-slate-800 hover:bg-slate-200 border-slate-300'
                   : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-              }`}
+              } disabled:opacity-60`}
               title={labOrders.length > 0 ? 'Download Lab Orders PDF' : 'Add at least 1 lab test to enable Lab Orders PDF'}
             >
               {loadingPdf === 'labs' ? (
@@ -204,15 +232,19 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
             <button
               type="button"
               onClick={() => handlePreviewPdf('labs')}
-              disabled={labOrders.length === 0}
+              disabled={loadingPdf !== null || labOrders.length === 0}
               className={`p-2 rounded-r-xl border ${
                 labOrders.length > 0
                   ? 'text-slate-600 bg-slate-100 hover:bg-slate-200 border-slate-300'
                   : 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'
-              }`}
-              title="Preview Lab Orders"
+              } disabled:opacity-60`}
+              title="Preview Lab Orders in Browser"
             >
-              <Eye className="w-3.5 h-3.5" />
+              {loadingPdf === 'preview_labs' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
         </div>

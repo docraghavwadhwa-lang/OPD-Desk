@@ -42,13 +42,13 @@ export const generateCaseSheetPdf = (
   const checkPageBreak = (neededHeight: number): void => {
     if (currentY + neededHeight > A4_HEIGHT - 38) {
       doc.addPage();
-      currentY = drawHeader(doc, doctorHeader, 'OUTPATIENT CONSULTATION RECORD', patient.visitDate);
+      currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate);
       currentY = drawPatientBanner(doc, patient, currentY);
     }
   };
 
   // 1. Initial Page Header & Patient Strip
-  let currentY = drawHeader(doc, doctorHeader, 'OUTPATIENT CONSULTATION RECORD', patient.visitDate);
+  let currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate);
   currentY = drawPatientBanner(doc, patient, currentY);
 
   // 2. Chief Complaints & Micro-HOPI
@@ -190,7 +190,8 @@ export const generateCaseSheetPdf = (
   const vitalsTokens = [
     v.bp ? `BP: ${v.bp} mmHg` : null,
     v.pulse ? `Pulse: ${v.pulse} /min` : null,
-    v.temp ? `Temp: ${v.temp} °F` : null,
+    v.temp ? `Temp: ${v.temp} ${v.tempUnit || "°F"}` : null,
+    v.height ? `Height: ${v.height} cm` : null,
     v.spo2 ? `SpO2: ${v.spo2}%` : null,
     v.rr ? `RR: ${v.rr} /min` : null,
     v.weight ? `Wt: ${v.weight} kg` : null,
@@ -378,7 +379,7 @@ export const generateCaseSheetPdf = (
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.5);
       doc.setTextColor(...COLOR_PRIMARY);
-      doc.text(`[!] ${item!.english}`, MARGIN_LEFT + 2, currentY);
+      doc.text(`• ${item!.english}`, MARGIN_LEFT + 2, currentY);
       currentY += 3.5;
 
       if (advice.isBilingual && item!.hindi) {

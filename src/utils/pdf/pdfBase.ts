@@ -211,7 +211,7 @@ export const drawPatientBanner = (doc: jsPDF, patient: PatientDetails, startY: n
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(...COLOR_PRIMARY); // Deep slate-teal
-    doc.text(`[!] ${patient.knownAllergies}`, MARGIN_LEFT + 20, line3Y);
+    doc.text(`${patient.knownAllergies}`, MARGIN_LEFT + 20, line3Y);
   } else {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
@@ -219,13 +219,7 @@ export const drawPatientBanner = (doc: jsPDF, patient: PatientDetails, startY: n
     doc.text('NKDA (No Known Drug Allergies)', MARGIN_LEFT + 20, line3Y);
   }
 
-  // Consultation Date on right of row 3
-  if (patient.visitDate) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(...COLOR_SLATE_500);
-    doc.text(`Consultation Date: ${patient.visitDate}`, A4_WIDTH - MARGIN_RIGHT - 3, line3Y, { align: 'right' });
-  }
+
 
   return startY + stripHeight + 4;
 };

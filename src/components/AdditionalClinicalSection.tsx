@@ -59,25 +59,54 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
     });
   };
 
-  // Vitals input helper
+  // Vitals input helper with automatic BMI calculation
   const handleVitalChange = (field: keyof VitalsAndExam, value: string) => {
     const updated = { ...vitalsAndExam, [field]: value };
+
     // Auto-calculate BMI if weight (kg) and height (cm) are available
-    if ((field === 'weight' || field === 'height') && updated.weight && updated.height) {
-      const wt = parseFloat(updated.weight);
-      const ht = parseFloat(updated.height) / 100;
+    if (field === 'weight' || field === 'height') {
+      const wt = parseFloat(field === 'weight' ? value : updated.weight);
+      const ht = parseFloat(field === 'height' ? value : updated.height) / 100;
       if (wt > 0 && ht > 0) {
         updated.bmi = (wt / (ht * ht)).toFixed(1);
+      } else if (!updated.weight || !updated.height) {
+        // Only clear if one was explicitly emptied
+        if (!value) updated.bmi = '';
       }
     }
+
     onVitalsExamChange(updated);
   };
 
+  // Temperature unit toggle with automatic conversion
+  const toggleTempUnit = (newUnit: '°F' | '°C') => {
+    const currentUnit = vitalsAndExam.tempUnit || '°F';
+    if (currentUnit === newUnit) return;
+
+    let convertedTemp = vitalsAndExam.temp;
+    if (vitalsAndExam.temp && !isNaN(parseFloat(vitalsAndExam.temp))) {
+      const val = parseFloat(vitalsAndExam.temp);
+      if (newUnit === '°C') {
+        convertedTemp = (((val - 32) * 5) / 9).toFixed(1);
+      } else {
+        convertedTemp = ((val * 9) / 5 + 32).toFixed(1);
+      }
+    }
+
+    onVitalsExamChange({
+      ...vitalsAndExam,
+      tempUnit: newUnit,
+      temp: convertedTemp,
+    });
+  };
+
+  const currentTempUnit = vitalsAndExam.tempUnit || '°F';
+
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-5">
+    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-5">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
             5
           </div>
           <div>
@@ -85,7 +114,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               Vitals, Physical Examination & Working Diagnosis
             </h2>
             <p className="text-[11px] text-slate-500">
-              Vitals, systemic exam findings, past medical history and provisional diagnosis
+              Vitals with auto-BMI, systemic exam findings, past medical history and provisional diagnosis
             </p>
           </div>
         </div>
@@ -98,10 +127,16 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
             <Activity className="w-4 h-4 text-[#4ba09f]" />
             Vitals & Systemic Examination
           </span>
+          {vitalsAndExam.bmi && (
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f1fbfd] text-[#013c44] border border-[#d1f0f4]">
+              BMI: <b className="font-mono">{vitalsAndExam.bmi}</b> kg/m²
+            </span>
+          )}
         </div>
 
-        {/* Vitals Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+        {/* Vitals Grid with Height, Weight, and °F/°C Toggle */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+          {/* BP */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">BP (mmHg)</label>
             <input
@@ -112,6 +147,8 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* Pulse */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Pulse (/min)</label>
             <input
@@ -122,16 +159,42 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* Temperature with °F / °C unit toggle */}
           <div>
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Temp (°F)</label>
+            <div className="flex items-center justify-between mb-0.5">
+              <label className="text-[10px] font-semibold text-slate-500">Temp</label>
+              <div className="inline-flex rounded border border-slate-200 p-0.5 bg-slate-100 text-[9px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => toggleTempUnit('°F')}
+                  className={`px-1 rounded transition-colors ${
+                    currentTempUnit === '°F' ? 'bg-[#013c44] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  °F
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleTempUnit('°C')}
+                  className={`px-1 rounded transition-colors ${
+                    currentTempUnit === '°C' ? 'bg-[#013c44] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  °C
+                </button>
+              </div>
+            </div>
             <input
               type="text"
               value={vitalsAndExam.temp}
               onChange={(e) => handleVitalChange('temp', e.target.value)}
-              placeholder="98.6"
+              placeholder={currentTempUnit === '°F' ? '98.6' : '37.0'}
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* SpO2 */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">SpO2 (%)</label>
             <input
@@ -142,6 +205,8 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* Resp Rate */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Resp Rate</label>
             <input
@@ -152,24 +217,42 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* Height (cm) for BMI calculation */}
+          <div>
+            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Height (cm)</label>
+            <input
+              type="number"
+              value={vitalsAndExam.height}
+              onChange={(e) => handleVitalChange('height', e.target.value)}
+              placeholder="170"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            />
+          </div>
+
+          {/* Weight (kg) for BMI calculation */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">Weight (kg)</label>
             <input
-              type="text"
+              type="number"
               value={vitalsAndExam.weight}
               onChange={(e) => handleVitalChange('weight', e.target.value)}
               placeholder="65"
               className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
             />
           </div>
+
+          {/* BMI (Autocalculated) */}
           <div>
-            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">BMI</label>
+            <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+              BMI (Auto)
+            </label>
             <input
               type="text"
               value={vitalsAndExam.bmi}
               onChange={(e) => handleVitalChange('bmi', e.target.value)}
-              placeholder="22.5"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              placeholder="Auto-calc"
+              className="w-full px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-white text-[#013c44] focus:outline-none focus:border-[#013c44]"
             />
           </div>
         </div>

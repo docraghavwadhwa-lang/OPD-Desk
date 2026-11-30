@@ -23,6 +23,7 @@ export interface VitalsAndExam {
   bp: string;
   pulse: string;
   temp: string;
+  tempUnit?: '°F' | '°C';
   spo2: string;
   rr: string;
   weight: string;
