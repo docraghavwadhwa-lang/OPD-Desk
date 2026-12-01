@@ -84,10 +84,16 @@ export const exportHtmlToPdf = async (
 
   const rawIntervals: ForbiddenZone[] = [];
   const headingEls = Array.from(element.querySelectorAll('.a4-section-heading')) as HTMLElement[];
+  const adviceBlocks = Array.from(element.querySelectorAll('.a4-advice-block')) as HTMLElement[];
+  const maxCompactBlockHeight = rootWidth * ((297 - 18 - 8) / 210);
+  const compactAdviceBlocks = adviceBlocks.filter((block) => block.getBoundingClientRect().height <= maxCompactBlockHeight);
   const avoidEls = Array.from(element.querySelectorAll('.a4-avoid-break-inside')) as HTMLElement[];
 
   // Keep each heading together with the first real content block that follows it.
   for (const h of headingEls) {
+    const containingAdviceBlock = h.closest('.a4-advice-block') as HTMLElement | null;
+    if (containingAdviceBlock && compactAdviceBlocks.includes(containingAdviceBlock)) continue;
+
     const hRect = h.getBoundingClientRect();
     const hTop = hRect.top - rootTop;
     const hBottom = hRect.bottom - rootTop;
@@ -111,6 +117,17 @@ export const exportHtmlToPdf = async (
       top: Math.max(0, hTop - 16),
       bottom: Math.max(hBottom, groupBottom) + 8,
       description: `Heading + first item: ${headingText}`,
+    });
+  }
+
+  // Keep short advice sections intact with their heading and follow-up callout; long lists can flow.
+  for (const block of compactAdviceBlocks) {
+    const rect = block.getBoundingClientRect();
+    rawIntervals.push({
+      // Keep painted glyphs above the DOM text box from appearing as an orphan.
+      top: Math.max(0, rect.top - rootTop - 12),
+      bottom: rect.bottom - rootTop + 8,
+      description: 'Compact advice and follow-up section',
     });
   }
 
@@ -184,29 +201,14 @@ export const exportHtmlToPdf = async (
   }
 
   // 2. Multi-Page Document: Intelligent White-Space Page Slicing
-  // Scale and merge forbidden cut intervals to raster coordinates
-  const forbiddenZones: ForbiddenZone[] = [];
-  if (rawIntervals.length > 0) {
-    const scaledIntervals = rawIntervals
-      .map((z) => ({
-        top: Math.floor(z.top * scale),
-        bottom: Math.ceil(z.bottom * scale),
-        description: z.description,
-      }))
-      .sort((a, b) => a.top - b.top);
-
-    let current = { ...scaledIntervals[0] };
-    for (let i = 1; i < scaledIntervals.length; i++) {
-      const next = scaledIntervals[i];
-      if (next.top <= current.bottom) {
-        current.bottom = Math.max(current.bottom, next.bottom);
-      } else {
-        forbiddenZones.push(current);
-        current = { ...next };
-      }
-    }
-    forbiddenZones.push(current);
-  }
+  // Scale forbidden cut intervals into raster coordinates.
+  const forbiddenZones: ForbiddenZone[] = rawIntervals
+    .map((zone) => ({
+      top: Math.floor(zone.top * scale),
+      bottom: Math.ceil(zone.bottom * scale),
+      description: zone.description,
+    }))
+    .sort((a, b) => a.top - b.top);
 
   const isYInForbiddenZone = (y: number): boolean => {
     return forbiddenZones.some((z) => y >= z.top && y < z.bottom);
