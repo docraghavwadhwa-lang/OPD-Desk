@@ -43,6 +43,12 @@ const getSafeStyleProperties = (): string[] => {
     'block-size',
     'min-block-size',
     'max-block-size',
+    'grid-template-rows',
+    'grid-auto-rows',
+    'grid-row-start',
+    'grid-row-end',
+    'grid-row',
+    'row-gap',
   ]);
   return Array.from(window.getComputedStyle(document.documentElement)).filter(
     (prop) => !excluded.has(prop)
