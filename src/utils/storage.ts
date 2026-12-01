@@ -107,6 +107,7 @@ export const lookupPatientByPhone = async (phone: string): Promise<PatientRecord
           id: row.id,
           uhid: row.uhid || generateNextUhid(),
           fullName: row.full_name,
+          dob: row.dob || undefined,
           age: row.age,
           sex: row.sex,
           occupation: row.occupation || '',

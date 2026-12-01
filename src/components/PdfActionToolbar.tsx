@@ -7,6 +7,7 @@ import { MedicationItem } from '../types/prescription';
 import { LabOrderItem } from '../types/labs';
 import { AdviceDetails } from '../types';
 import { exportA4Document } from '../utils/pdf/htmlPdfExport';
+import { formatDisplayTime } from '../utils/age';
 import { savePatientToCache } from '../utils/storage';
 
 interface PdfActionToolbarProps {
@@ -161,12 +162,17 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
         pdf.save(filename);
         const rawPhone = (patient.phoneNumber || '').replace(/[^0-9]/g, '');
         const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+        const ageDisplay = patient.age
+          ? (patient.age.includes('Y') || patient.age.includes('M') || patient.age.includes('D') ? patient.age : `${patient.age} Y`)
+          : '';
         const lines = [
           `*${doctorHeader.clinicName || 'OPD CLINICAL CARE'}*`,
           `*Doctor:* ${doctorHeader.doctorName} (${doctorHeader.qualifications || 'MBBS'})`,
           `*Document:* OPD VISIT SHEET`,
           `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
+          ageDisplay ? `*Age/Sex:* ${ageDisplay} / ${patient.sex || ''}` : '',
           `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
+          patient.visitTime ? `*Time:* ${formatDisplayTime(patient.visitTime)}` : '',
           clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
         ].filter(Boolean);
 

@@ -22,6 +22,7 @@ import { LabOrderItem } from '../../types/labs';
 import { AdviceDetails } from '../../types';
 import { A4DocumentTemplate, A4DocType } from './A4DocumentTemplate';
 import { exportA4Document, exportA4DocumentToPng } from '../../utils/pdf/htmlPdfExport';
+import { formatDisplayTime } from '../../utils/age';
 import { savePatientToCache } from '../../utils/storage';
 
 interface LiveA4PreviewProps {
@@ -198,9 +199,10 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       `*Doctor:* ${doctorHeader.doctorName || 'Doctor'} (${doctorHeader.qualifications || 'MBBS'})`,
       `*Document:* OPD VISIT SHEET`,
       `*Date:* ${patient.visitDate || new Date().toISOString().split('T')[0]}`,
+      patient.visitTime ? `*Time:* ${formatDisplayTime(patient.visitTime)}` : '',
       `-----------------------------`,
       `*Patient:* ${patient.fullName || 'Patient'} | UHID: ${patient.uhid || 'N/A'}`,
-      patient.age ? `*Age/Sex:* ${patient.age} Y / ${patient.sex || ''}${patient.sex === 'Female' && patient.lmp ? ` (LMP: ${patient.lmp})` : ''}` : '',
+      patient.age ? `*Age/Sex:* ${patient.age.includes('Y') || patient.age.includes('M') || patient.age.includes('D') ? patient.age : `${patient.age} Y`} / ${patient.sex || ''}${patient.sex === 'Female' && patient.lmp ? ` (LMP: ${patient.lmp})` : ''}` : '',
       patient.occupation ? `*Occupation:* ${patient.occupation}` : '',
       clinical.workingDiagnosis?.selected?.length ? `*Diagnosis:* ${clinical.workingDiagnosis.selected.join(', ')}` : '',
     ].filter(Boolean);

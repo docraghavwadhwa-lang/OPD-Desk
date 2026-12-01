@@ -24,7 +24,7 @@ export const COLOR_STRIP_BORDER = [209, 240, 244] as const; // #d1f0f4
  * - Right side: Document Title and Consultation Date
  * - Thin horizontal hairline divider
  */
-export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: string, consultationDate?: string): number => {
+export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: string, consultationDate?: string, consultationTime?: string): number => {
   const startY = 13;
 
   // Left: Clinic Name
@@ -92,11 +92,18 @@ export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: stri
   doc.setTextColor(...COLOR_SLATE_600);
   doc.text(`Consultation Date: ${dateStr}`, rightX, startY + 5.5, { align: 'right' });
 
-  // Right side: Reference
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(...COLOR_MUTED_TEAL);
-  doc.text('OPD Medical Record', rightX, startY + 9.5, { align: 'right' });
+  // Right side: Consultation Time
+  if (consultationTime) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...COLOR_SLATE_600);
+    doc.text(`Consultation Time: ${consultationTime}`, rightX, startY + 9.5, { align: 'right' });
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...COLOR_MUTED_TEAL);
+    doc.text('OPD Medical Record', rightX, startY + 9.5, { align: 'right' });
+  }
 
   // Hairline divider
   const dividerY = Math.max(currentY + 1, startY + 20);
@@ -156,7 +163,10 @@ export const drawPatientBanner = (doc: jsPDF, patient: PatientDetails, startY: n
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(...COLOR_CHARCOAL);
-  const ageSex = `${patient.age ? `${patient.age} Y` : '-'} / ${patient.sex || '-'}`;
+  const formattedAge = patient.age
+    ? (patient.age.includes('Y') || patient.age.includes('M') || patient.age.includes('D') ? patient.age : `${patient.age} Y`)
+    : '-';
+  const ageSex = `${formattedAge} / ${patient.sex || '-'}`;
   doc.text(ageSex, MARGIN_LEFT + 138, line1Y);
 
   // Visit Type

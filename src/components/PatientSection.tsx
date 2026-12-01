@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash, Calendar, Baby } from 'lucide-react';
+import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash, Calendar, Baby, Clock } from 'lucide-react';
 import { PatientDetails } from '../types/patient';
 import { lookupPatientByPhone, generateNextUhid } from '../utils/storage';
 import { calculateNaegeleEdd, calculateGestationalAge } from '../utils/obstetric';
+import { calculateExactAge, getCurrentTime24, getApproximateDobFromYears } from '../utils/age';
 
 interface PatientSectionProps {
   patient: PatientDetails;
@@ -17,6 +18,8 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
 }) => {
   const [isSearchingPhone, setIsSearchingPhone] = useState(false);
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
+  const [showApproxAgeInput, setShowApproxAgeInput] = useState(false);
+  const [approxAgeYears, setApproxAgeYears] = useState('');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -26,12 +29,46 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
     });
   };
 
+  const handleDobChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const dobVal = e.target.value;
+    const exactAge = calculateExactAge(dobVal, patient.visitDate);
+    onChange({
+      ...patient,
+      dob: dobVal,
+      age: exactAge ? exactAge.formatted : '',
+    });
+  };
+
+  const handleVisitDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const dateVal = e.target.value;
+    const exactAge = patient.dob ? calculateExactAge(patient.dob, dateVal) : null;
+    onChange({
+      ...patient,
+      visitDate: dateVal,
+      age: exactAge ? exactAge.formatted : patient.age,
+    });
+  };
+
+  const handleApproxAgeSubmit = () => {
+    const yrs = parseInt(approxAgeYears, 10);
+    if (!isNaN(yrs) && yrs >= 0) {
+      const approxDob = getApproximateDobFromYears(yrs, patient.visitDate);
+      const exactAge = calculateExactAge(approxDob, patient.visitDate);
+      onChange({
+        ...patient,
+        dob: approxDob,
+        age: exactAge ? exactAge.formatted : `${yrs} Y`,
+      });
+      setShowApproxAgeInput(false);
+      setApproxAgeYears('');
+    }
+  };
+
   const handleLmpChange = (val: string) => {
     const calculatedEdd = calculateNaegeleEdd(val);
     onChange({
       ...patient,
       lmp: val,
-      // Auto-populate EDD via Naegele's rule if EDD is empty or currently matches previous auto-calc
       edd: calculatedEdd || patient.edd || '',
     });
   };
@@ -40,7 +77,6 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
     onChange({
       ...patient,
       isPregnant: isPreg,
-      // If toggled to No, retain or leave fields
     });
   };
 
@@ -51,12 +87,18 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
     try {
       const match = await lookupPatientByPhone(patient.phoneNumber);
       if (match) {
+        // If match has dob, calculate exact age relative to current consultation date
+        const computedAge = match.dob
+          ? calculateExactAge(match.dob, patient.visitDate)?.formatted || match.age
+          : match.age;
+
         onChange({
           ...patient,
           id: match.id,
           uhid: match.uhid || patient.uhid || generateNextUhid(),
           fullName: match.fullName,
-          age: match.age,
+          dob: match.dob || '',
+          age: computedAge,
           sex: match.sex,
           isPregnant: match.isPregnant || 'No',
           lmp: match.lmp || '',
@@ -67,6 +109,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           address: match.address,
           knownAllergies: match.knownAllergies || 'NKDA',
           visitType: 'Follow-up',
+          visitTime: patient.visitTime || getCurrentTime24(),
         });
         setLookupMessage(`Returning patient found: ${match.fullName} (${match.uhid || 'UHID Attached'})`);
       }
@@ -79,8 +122,18 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
   const isPregnant = patient.isPregnant === 'Yes' || patient.isPregnant === true;
   const gestationalAge = patient.lmp ? calculateGestationalAge(patient.lmp, patient.visitDate) : '';
 
+  // Exact age string to display
+  const exactAgeDisplay = (() => {
+    if (patient.dob) {
+      const calc = calculateExactAge(patient.dob, patient.visitDate);
+      if (calc?.formatted) return calc.formatted;
+    }
+    return patient.age || '';
+  })();
+
   return (
     <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
+      {/* Header Bar */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
@@ -91,7 +144,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               Patient Particulars & Demographics
             </h2>
             <p className="text-[11px] text-slate-500">
-              Indian Medico-Legal standard particulars (UHID, Age/Sex, Occupation, Phone, Address, Allergies)
+              Indian Medico-Legal standard particulars (UHID, DOB / Exact Age, Sex, Occupation, Phone, Address, Allergies)
             </p>
           </div>
         </div>
@@ -124,6 +177,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         </div>
       )}
 
+      {/* Grid Inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
         {/* Phone Number with lookup */}
         <div className="md:col-span-2">
@@ -164,22 +218,6 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           />
         </div>
 
-        {/* Age */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Age (Years) *
-          </label>
-          <input
-            type="number"
-            name="age"
-            value={patient.age}
-            onChange={handleInputChange}
-            placeholder="45"
-            required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
-          />
-        </div>
-
         {/* Sex */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -197,13 +235,121 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               });
             }}
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
           >
             <option value="">Select</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
             <option value="Other">Other</option>
           </select>
+        </div>
+
+        {/* Visit Type */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Visit Type
+          </label>
+          <select
+            name="visitType"
+            value={patient.visitType}
+            onChange={handleInputChange}
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+          >
+            <option value="New">New Visit</option>
+            <option value="Follow-up">Follow-up</option>
+          </select>
+        </div>
+
+        {/* Date of Birth (DOB) - Primary Input */}
+        <div className="md:col-span-2">
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+              <Calendar className="w-3 h-3 text-[#4ba09f]" />
+              <span>Date of Birth (DOB) *</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowApproxAgeInput(!showApproxAgeInput)}
+              className="text-[10px] text-[#013c44] hover:text-[#4ba09f] underline"
+            >
+              {showApproxAgeInput ? 'Hide approx age' : 'Enter approx age'}
+            </button>
+          </div>
+
+          {showApproxAgeInput ? (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                value={approxAgeYears}
+                onChange={(e) => setApproxAgeYears(e.target.value)}
+                placeholder="Age in years (e.g. 45)"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+                onKeyDown={(e) => e.key === 'Enter' && handleApproxAgeSubmit()}
+              />
+              <button
+                type="button"
+                onClick={handleApproxAgeSubmit}
+                className="px-2.5 py-1.5 text-xs font-bold bg-[#013c44] text-white rounded-lg hover:bg-[#024f5a] whitespace-nowrap"
+              >
+                Set DOB
+              </button>
+            </div>
+          ) : (
+            <input
+              type="date"
+              name="dob"
+              value={patient.dob || ''}
+              onChange={handleDobChange}
+              required
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+            />
+          )}
+        </div>
+
+        {/* Calculated Exact Age (Years, Months, Days) */}
+        <div className="md:col-span-2">
+          <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center justify-between">
+            <span>Exact Age (Auto-Calculated)</span>
+            <span className="text-[9.5px] text-[#4ba09f] font-mono uppercase">Y · M · D</span>
+          </label>
+          <div className="w-full px-3 py-2 text-sm border border-[#d1f0f4] bg-[#f1fbfd] rounded-lg font-bold text-[#013c44] flex items-center justify-between select-text min-h-[38px]">
+            <span className="truncate">
+              {exactAgeDisplay || <span className="font-normal text-slate-400 text-xs">Pick DOB to calculate</span>}
+            </span>
+            {exactAgeDisplay && (
+              <span className="text-[10px] font-semibold text-[#4ba09f] uppercase tracking-wider shrink-0 ml-1">
+                exact
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Consultation Date */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+            <Calendar className="w-3 h-3 text-[#4ba09f]" /> Date
+          </label>
+          <input
+            type="date"
+            name="visitDate"
+            value={patient.visitDate}
+            onChange={handleVisitDateChange}
+            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+          />
+        </div>
+
+        {/* Consultation Time */}
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+            <Clock className="w-3 h-3 text-[#4ba09f]" /> Time
+          </label>
+          <input
+            type="time"
+            name="visitTime"
+            value={patient.visitTime || ''}
+            onChange={handleInputChange}
+            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+          />
         </div>
 
         {/* Pregnancy Selection (Prompted for Female) */}
@@ -255,38 +401,8 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           />
         </div>
 
-        {/* Visit Date */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Consultation Date
-          </label>
-          <input
-            type="date"
-            name="visitDate"
-            value={patient.visitDate}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
-          />
-        </div>
-
-        {/* Visit Type */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Visit Type
-          </label>
-          <select
-            name="visitType"
-            value={patient.visitType}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
-          >
-            <option value="New">New Visit</option>
-            <option value="Follow-up">Follow-up</option>
-          </select>
-        </div>
-
         {/* Address */}
-        <div className="md:col-span-2">
+        <div className={isFemale ? 'md:col-span-2' : 'md:col-span-4'}>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
             <MapPin className="w-3 h-3 text-[#4ba09f]" /> Patient Address *
           </label>

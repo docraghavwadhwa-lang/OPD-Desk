@@ -21,6 +21,7 @@ import { MedicationItem } from './types/prescription';
 import { LabOrderItem, LabDepartment } from './types/labs';
 import { AdviceDetails } from './types';
 import { loadDoctorHeader, saveDoctorHeader, generateNextUhid } from './utils/storage';
+import { getCurrentTime24 } from './utils/age';
 
 export default function App() {
   // 1. Doctor Header State
@@ -42,6 +43,7 @@ export default function App() {
   const createNewPatient = (): PatientDetails => ({
     fullName: '',
     uhid: generateNextUhid(),
+    dob: '',
     age: '',
     sex: '',
     isPregnant: 'No',
@@ -53,6 +55,7 @@ export default function App() {
     phoneNumber: '',
     address: '',
     visitDate: new Date().toISOString().split('T')[0],
+    visitTime: getCurrentTime24(),
     visitType: 'New',
     knownAllergies: 'NKDA',
   });

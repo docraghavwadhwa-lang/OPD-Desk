@@ -42,7 +42,7 @@ export const generateCaseSheetPdf = (
   const checkPageBreak = (neededHeight: number): void => {
     if (currentY + neededHeight > A4_HEIGHT - 38) {
       doc.addPage();
-      currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate);
+      currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate, patient.visitTime);
       currentY = drawPatientBanner(doc, patient, currentY);
     }
   };
@@ -69,7 +69,7 @@ export const generateCaseSheetPdf = (
   };
 
   // 1. Initial Page Header & Patient Strip
-  let currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate);
+  let currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate, patient.visitTime);
   currentY = drawPatientBanner(doc, patient, currentY);
 
   // 1.5 Obstetric / Antenatal Record Block (ANC)

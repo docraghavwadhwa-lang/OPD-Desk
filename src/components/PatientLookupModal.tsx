@@ -85,7 +85,7 @@ export const PatientLookupModal: React.FC<PatientLookupModalProps> = ({
                         {patient.fullName}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {patient.age} Y / {patient.sex}
+                        {patient.age ? (patient.age.includes('Y') || patient.age.includes('M') || patient.age.includes('D') ? patient.age : `${patient.age} Y`) : '—'} / {patient.sex}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">

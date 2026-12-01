@@ -2,6 +2,7 @@ export interface PatientDetails {
   id?: string;
   uhid?: string;
   fullName: string;
+  dob?: string;
   age: string;
   sex: 'Male' | 'Female' | 'Other' | '';
   lmp?: string;
@@ -13,6 +14,7 @@ export interface PatientDetails {
   phoneNumber: string;
   address: string;
   visitDate: string;
+  visitTime?: string;
   visitType: 'New' | 'Follow-up';
   knownAllergies: string;
 }

@@ -38,13 +38,13 @@ export const generateLabOrdersPdf = (
   const checkPageBreak = (neededHeight: number): void => {
     if (currentY + neededHeight > A4_HEIGHT - 38) {
       doc.addPage();
-      currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS', patient.visitDate);
+      currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS', patient.visitDate, patient.visitTime);
       currentY = drawPatientBanner(doc, patient, currentY);
     }
   };
 
   // 1. Header & Patient Strip
-  let currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS', patient.visitDate);
+  let currentY = drawHeader(doc, doctorHeader, 'LAB ORDERS', patient.visitDate, patient.visitTime);
   currentY = drawPatientBanner(doc, patient, currentY);
 
   // 2. Clinical Indication / Working Diagnosis if provided

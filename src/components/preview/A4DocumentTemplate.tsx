@@ -6,6 +6,7 @@ import { MedicationItem } from '../../types/prescription';
 import { LabOrderItem, LabDepartment } from '../../types/labs';
 import { AdviceDetails } from '../../types';
 import { calculateGestationalAge } from '../../utils/obstetric';
+import { calculateExactAge, formatDisplayTime } from '../../utils/age';
 import {
   BILINGUAL_ADVICE_PRESETS,
   TIMING_TRANSLATIONS,
@@ -50,6 +51,22 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       month: 'short',
       year: 'numeric',
     });
+
+  const consultationTime = formatDisplayTime(patient.visitTime);
+
+  const exactAgeDisplay = (() => {
+    if (patient.dob) {
+      const calc = calculateExactAge(patient.dob, patient.visitDate);
+      if (calc?.formatted) return calc.formatted;
+    }
+    if (patient.age) {
+      if (patient.age.includes('Y') || patient.age.includes('M') || patient.age.includes('D')) {
+        return patient.age;
+      }
+      return `${patient.age} Y`;
+    }
+    return '—';
+  })();
 
   // Doctor credentials
   const docName = doctorHeader.doctorName
@@ -206,13 +223,16 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             )}
           </div>
 
-          {/* Right Header: Document Title & Single Consultation Date */}
-          <div className="text-right flex flex-col gap-1 shrink-0">
-            <div className="text-[12.5px] font-bold text-[#013c44] tracking-wider uppercase">
+          {/* Right Header: Document Title & Single Consultation Date and Time */}
+          <div className="text-right flex flex-col gap-0.5 shrink-0">
+            <div className="text-[12px] font-bold text-[#013c44] tracking-wider uppercase mb-0.5">
               {documentTitle}
             </div>
-            <div className="text-[9.5px] text-[#64748b] font-medium">
+            <div className="text-[9.5px] text-[#64748b] font-medium leading-tight">
               Consultation Date: <span className="font-bold text-[#1e293b]">{consultationDate}</span>
+            </div>
+            <div className="text-[9.5px] text-[#64748b] font-medium leading-tight">
+              Consultation Time: <span className="font-bold text-[#1e293b]">{consultationTime}</span>
             </div>
           </div>
         </div>
@@ -249,7 +269,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 {patient.sex === 'Female' && patient.lmp ? 'AGE / SEX / LMP' : 'AGE / SEX'}
               </span>
               <div className="text-[10px] font-semibold text-[#1e293b] leading-normal flex items-center gap-1.5 flex-wrap">
-                <span className="whitespace-nowrap">{patient.age ? `${patient.age} Y` : '—'} / {patient.sex || '—'}</span>
+                <span className="whitespace-nowrap font-bold text-[#013c44]">{exactAgeDisplay}</span>
+                <span>/</span>
+                <span className="whitespace-nowrap">{patient.sex || '—'}</span>
                 {patient.sex === 'Female' && patient.lmp && (
                   <span className="text-[8.5px] font-bold text-[#013c44] bg-[#d1f0f4] px-1.5 py-0.2 rounded whitespace-nowrap">
                     LMP: {patient.lmp}
