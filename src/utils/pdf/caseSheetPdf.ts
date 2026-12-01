@@ -47,9 +47,90 @@ export const generateCaseSheetPdf = (
     }
   };
 
+  // Helper to draw Doctor's Remarks block
+  const renderRemarksBlock = () => {
+    if (!clinical.remarks?.content?.trim()) return;
+    const title = clinical.remarks.title?.trim() || "Doctor's Remarks";
+    const splitContent = doc.splitTextToSize(clinical.remarks.content, CONTENT_WIDTH - 8);
+    const boxHeight = splitContent.length * 3.5 + 8;
+    checkPageBreak(boxHeight + 10);
+    currentY = drawSectionHeader(doc, title.toUpperCase(), currentY);
+
+    doc.setFillColor(...COLOR_STRIP_BG);
+    doc.setDrawColor(...COLOR_PRIMARY);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(MARGIN_LEFT, currentY, CONTENT_WIDTH, boxHeight, 1.5, 1.5, 'FD');
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text(splitContent, MARGIN_LEFT + 4, currentY + 5);
+    currentY += boxHeight + 2;
+  };
+
   // 1. Initial Page Header & Patient Strip
   let currentY = drawHeader(doc, doctorHeader, 'OPD VISIT SHEET', patient.visitDate);
   currentY = drawPatientBanner(doc, patient, currentY);
+
+  // 1.5 Obstetric / Antenatal Record Block (ANC)
+  const isPregnant =
+    patient.isPregnant === 'Yes' ||
+    patient.isPregnant === true ||
+    (patient.sex === 'Female' && Boolean(patient.edd || patient.sedd || patient.llmp));
+
+  if (isPregnant) {
+    checkPageBreak(22);
+    currentY = drawSectionHeader(doc, 'Obstetric / Antenatal Record (ANC)', currentY);
+
+    const ancBoxHeight = 14;
+    doc.setFillColor(...COLOR_STRIP_BG);
+    doc.setDrawColor(...COLOR_PRIMARY);
+    doc.setLineWidth(0.2);
+    doc.roundedRect(MARGIN_LEFT, currentY, CONTENT_WIDTH, ancBoxHeight, 1.5, 1.5, 'FD');
+
+    const colW = CONTENT_WIDTH / 4;
+    // Col 1: LMP
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLOR_SLATE_500);
+    doc.text('LMP (LAST PERIOD)', MARGIN_LEFT + 3, currentY + 4.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text(patient.lmp || '—', MARGIN_LEFT + 3, currentY + 9.5);
+
+    // Col 2: LLMP
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLOR_SLATE_500);
+    doc.text('LLMP (PREVIOUS)', MARGIN_LEFT + colW + 3, currentY + 4.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text(patient.llmp || '—', MARGIN_LEFT + colW + 3, currentY + 9.5);
+
+    // Col 3: EDD
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLOR_SLATE_500);
+    doc.text('EDD (NAEGELE)', MARGIN_LEFT + colW * 2 + 3, currentY + 4.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLOR_PRIMARY);
+    doc.text(patient.edd || '—', MARGIN_LEFT + colW * 2 + 3, currentY + 9.5);
+
+    // Col 4: SEDD
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...COLOR_SLATE_500);
+    doc.text('SEDD (SCAN)', MARGIN_LEFT + colW * 3 + 3, currentY + 4.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...COLOR_CHARCOAL);
+    doc.text(patient.sedd || '—', MARGIN_LEFT + colW * 3 + 3, currentY + 9.5);
+
+    currentY += ancBoxHeight + 2;
+  }
 
   // 2. Chief Complaints & Micro-HOPI
   if (clinical.chiefComplaints.length > 0) {
@@ -106,41 +187,69 @@ export const generateCaseSheetPdf = (
     });
 
     currentY += 1.5;
+    if (clinical.remarks?.placement === 'after_complaints') {
+      renderRemarksBlock();
+    }
   }
 
-  // 3. Pertinent Clinical History (Natural sentences)
-  const pertinentEntries = Object.entries(clinical.pertinentHistory || {});
-  const positiveItems = pertinentEntries.filter(([_, s]) => s === 'yes').map(([item]) => item);
-  const negativeItems = pertinentEntries.filter(([_, s]) => s === 'no').map(([item]) => item);
+  // 3. Pertinent Clinical History (Deduplicated & Vertically Arranged)
+  const cleanHistoryItem = (item: string): string => {
+    let text = item.trim();
+    if (/sudden onset vs gradual/i.test(text) || /relationship to meals/i.test(text)) {
+      return '';
+    }
+    text = text.replace(/^(history of|h\/o|known)\s+/i, '');
+    if (!text) return '';
+    return text.charAt(0).toLowerCase() + text.slice(1);
+  };
 
-  if (positiveItems.length > 0 || negativeItems.length > 0) {
+  const pertinentEntries = Object.entries(clinical.pertinentHistory || {});
+  const rawPositive = pertinentEntries
+    .filter(([_, s]) => s === 'yes')
+    .map(([item]) => cleanHistoryItem(item))
+    .filter(Boolean);
+  const rawNegative = pertinentEntries
+    .filter(([_, s]) => s === 'no')
+    .map(([item]) => cleanHistoryItem(item))
+    .filter(Boolean);
+
+  const positiveHistoryList = Array.from(new Set(rawPositive));
+  const negativeHistoryList = Array.from(new Set(rawNegative)).filter(
+    (item) => !positiveHistoryList.includes(item)
+  );
+
+  if (positiveHistoryList.length > 0 || negativeHistoryList.length > 0) {
     checkPageBreak(18);
     currentY = drawSectionHeader(doc, 'Pertinent Clinical History', currentY);
 
-    if (positiveItems.length > 0) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(...COLOR_PRIMARY);
-      doc.text('History of: ', MARGIN_LEFT, currentY);
+    if (positiveHistoryList.length > 0) {
+      positiveHistoryList.forEach((item) => {
+        checkPageBreak(5);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...COLOR_PRIMARY);
+        doc.text('• History of: ', MARGIN_LEFT + 2, currentY);
 
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...COLOR_CHARCOAL);
-      const splitPos = doc.splitTextToSize(`${positiveItems.join(', ')}.`, CONTENT_WIDTH - 18);
-      doc.text(splitPos, MARGIN_LEFT + 17, currentY);
-      currentY += Math.max(splitPos.length * 3.5, 4);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...COLOR_CHARCOAL);
+        doc.text(item, MARGIN_LEFT + 20, currentY);
+        currentY += 4;
+      });
     }
 
-    if (negativeItems.length > 0) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(...COLOR_SLATE_500);
-      doc.text('No history of: ', MARGIN_LEFT, currentY);
+    if (negativeHistoryList.length > 0) {
+      negativeHistoryList.forEach((item) => {
+        checkPageBreak(5);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...COLOR_SLATE_500);
+        doc.text('• No history of: ', MARGIN_LEFT + 2, currentY);
 
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...COLOR_CHARCOAL);
-      const splitNeg = doc.splitTextToSize(`${negativeItems.join(', ')}.`, CONTENT_WIDTH - 22);
-      doc.text(splitNeg, MARGIN_LEFT + 21, currentY);
-      currentY += Math.max(splitNeg.length * 3.5, 4);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...COLOR_CHARCOAL);
+        doc.text(item, MARGIN_LEFT + 24, currentY);
+        currentY += 4;
+      });
     }
 
     currentY += 1;

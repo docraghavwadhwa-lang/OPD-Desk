@@ -38,6 +38,21 @@ export interface VitalsAndExam {
   examOthers: string;
 }
 
+export type RemarksPlacement =
+  | 'after_complaints'
+  | 'after_history'
+  | 'after_vitals'
+  | 'after_diagnosis'
+  | 'after_medications'
+  | 'after_labs'
+  | 'after_advice';
+
+export interface DoctorRemarks {
+  title: string;
+  content: string;
+  placement: RemarksPlacement;
+}
+
 export interface ClinicalWorkflowState {
   chiefComplaints: ChiefComplaintItem[];
   customComplaintInput: string;
@@ -58,4 +73,5 @@ export interface ClinicalWorkflowState {
     selected: string[];
     others: string;
   };
+  remarks?: DoctorRemarks;
 }

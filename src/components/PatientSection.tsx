@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash, Calendar } from 'lucide-react';
+import { User, Phone, MapPin, AlertCircle, Search, RefreshCw, Briefcase, Hash, Calendar, Baby } from 'lucide-react';
 import { PatientDetails } from '../types/patient';
 import { lookupPatientByPhone, generateNextUhid } from '../utils/storage';
+import { calculateNaegeleEdd, calculateGestationalAge } from '../utils/obstetric';
 
 interface PatientSectionProps {
   patient: PatientDetails;
@@ -25,6 +26,24 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
     });
   };
 
+  const handleLmpChange = (val: string) => {
+    const calculatedEdd = calculateNaegeleEdd(val);
+    onChange({
+      ...patient,
+      lmp: val,
+      // Auto-populate EDD via Naegele's rule if EDD is empty or currently matches previous auto-calc
+      edd: calculatedEdd || patient.edd || '',
+    });
+  };
+
+  const handlePregnancyToggle = (isPreg: 'Yes' | 'No') => {
+    onChange({
+      ...patient,
+      isPregnant: isPreg,
+      // If toggled to No, retain or leave fields
+    });
+  };
+
   const handlePhoneBlur = async () => {
     if (!patient.phoneNumber || patient.phoneNumber.length < 5) return;
     setIsSearchingPhone(true);
@@ -39,7 +58,11 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           fullName: match.fullName,
           age: match.age,
           sex: match.sex,
+          isPregnant: match.isPregnant || 'No',
           lmp: match.lmp || '',
+          llmp: match.llmp || '',
+          edd: match.edd || '',
+          sedd: match.sedd || '',
           occupation: match.occupation || '',
           address: match.address,
           knownAllergies: match.knownAllergies || 'NKDA',
@@ -51,6 +74,10 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
       setIsSearchingPhone(false);
     }
   };
+
+  const isFemale = patient.sex === 'Female';
+  const isPregnant = patient.isPregnant === 'Yes' || patient.isPregnant === true;
+  const gestationalAge = patient.lmp ? calculateGestationalAge(patient.lmp, patient.visitDate) : '';
 
   return (
     <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
@@ -166,7 +193,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               onChange({
                 ...patient,
                 sex: val,
-                lmp: val === 'Female' ? patient.lmp || '' : '',
+                isPregnant: val === 'Female' ? patient.isPregnant || 'No' : 'No',
               });
             }}
             required
@@ -179,29 +206,42 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           </select>
         </div>
 
-        {/* LMP (Last Menstrual Period) - Conditionally shown for Female */}
-        {patient.sex === 'Female' && (
+        {/* Pregnancy Selection (Prompted for Female) */}
+        {isFemale && (
           <div className="md:col-span-2 animate-in fade-in duration-200">
-            <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center justify-between">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-[#4ba09f]" />
-                <span>LMP (Last Menstrual Period)</span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-normal">Date / Status</span>
+            <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center gap-1">
+              <Baby className="w-3.5 h-3.5 text-[#4ba09f]" />
+              <span>Patient is pregnant?</span>
             </label>
-            <input
-              type="text"
-              name="lmp"
-              value={patient.lmp || ''}
-              onChange={handleInputChange}
-              placeholder="e.g. 15 Nov 2026 or DD/MM/YYYY"
-              className="w-full px-3 py-2 text-sm border border-[#4ba09f]/60 bg-[#f1fbfd]/50 rounded-lg focus:ring-2 focus:ring-[#4ba09f] focus:bg-white text-slate-900 placeholder:text-slate-400 font-medium"
-            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handlePregnancyToggle('No')}
+                className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg border transition-all ${
+                  !isPregnant
+                    ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePregnancyToggle('Yes')}
+                className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg border transition-all ${
+                  isPregnant
+                    ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-[#f1fbfd]'
+                }`}
+              >
+                Yes (Antenatal)
+              </button>
+            </div>
           </div>
         )}
 
         {/* Occupation */}
-        <div className={patient.sex === 'Female' ? 'md:col-span-2' : 'md:col-span-2'}>
+        <div className={isFemale ? 'md:col-span-2' : 'md:col-span-2'}>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
             <Briefcase className="w-3 h-3 text-[#4ba09f]" /> Occupation
           </label>
@@ -282,6 +322,102 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
           />
         </div>
       </div>
+
+      {/* Obstetric / Antenatal Details Card (When isPregnant is Yes) */}
+      {isPregnant && (
+        <div className="p-4 rounded-xl border border-[#d1f0f4] bg-[#f1fbfd]/70 space-y-3 animate-in fade-in duration-200">
+          <div className="flex items-center justify-between border-b border-[#d1f0f4] pb-2">
+            <div className="flex items-center gap-2">
+              <Baby className="w-4 h-4 text-[#013c44]" />
+              <span className="text-xs font-bold text-[#013c44] uppercase tracking-wider">
+                Obstetric / Antenatal Record (ANC)
+              </span>
+            </div>
+            {gestationalAge && (
+              <span className="text-[11px] font-bold text-[#013c44] px-2.5 py-0.5 rounded-full bg-white border border-[#d1f0f4] shadow-2xs">
+                POG: {gestationalAge}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            {/* LMP with Naegele auto-calc */}
+            <div>
+              <label className="block text-[11px] font-bold text-[#013c44] uppercase tracking-wider mb-1 flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-[#4ba09f]" />
+                <span>LMP *</span>
+              </label>
+              <input
+                type="text"
+                name="lmp"
+                value={patient.lmp || ''}
+                onChange={(e) => handleLmpChange(e.target.value)}
+                placeholder="e.g. 2026-11-15 or 15/11/2026"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                Last Menstrual Period
+              </span>
+            </div>
+
+            {/* LLMP (Optional) */}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-[#4ba09f]" />
+                <span>LLMP (Optional)</span>
+              </label>
+              <input
+                type="text"
+                name="llmp"
+                value={patient.llmp || ''}
+                onChange={handleInputChange}
+                placeholder="Can be left empty"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                Previous Last Period
+              </span>
+            </div>
+
+            {/* EDD (Auto-calculated via Naegele's rule, editable) */}
+            <div>
+              <label className="block text-[11px] font-bold text-[#013c44] uppercase tracking-wider mb-1 flex items-center justify-between">
+                <span>EDD (Naegele&apos;s)</span>
+                <span className="text-[9px] text-[#4ba09f] font-semibold lowercase">Auto-calc</span>
+              </label>
+              <input
+                type="text"
+                name="edd"
+                value={patient.edd || ''}
+                onChange={handleInputChange}
+                placeholder="Auto-calculated from LMP"
+                className="w-full px-3 py-2 text-xs border border-[#4ba09f]/60 bg-white rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-bold text-[#013c44]"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                LMP + 7d − 3m + 1y (editable)
+              </span>
+            </div>
+
+            {/* SEDD (Scan EDD) */}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                SEDD (Scan EDD)
+              </label>
+              <input
+                type="text"
+                name="sedd"
+                value={patient.sedd || ''}
+                onChange={handleInputChange}
+                placeholder="e.g. 24 Aug 2027"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                USG / Sonographic EDD
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

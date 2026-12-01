@@ -286,6 +286,19 @@ export const drawDoctorSignatureBox = (doc: jsPDF, header: DoctorHeader, yPos?: 
 /**
  * Preserves clean bottom margin without rendering footer text per user request
  */
-export const drawFooter = (_doc: jsPDF, _header?: DoctorHeader, _pageNum?: number, _totalPages?: number): void => {
-  // Margin intact, no footer text rendered
+export const drawFooter = (doc: jsPDF, _header?: DoctorHeader, _pageNum?: number, _totalPages?: number): void => {
+  const total = doc.getNumberOfPages();
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    // Subtle hairline divider rule (0.2mm)
+    doc.setDrawColor(1, 60, 68);
+    doc.setLineWidth(0.15);
+    doc.line(MARGIN_LEFT, 287, MARGIN_LEFT + CONTENT_WIDTH, 287);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(100, 116, 139);
+    const pageStr = total > 1 ? `  •  Page ${i} of ${total}` : '';
+    doc.text(`Please bring this OPD visit sheet on your follow-up${pageStr}`, 105, 291.5, { align: 'center' });
+  }
 };

@@ -10,6 +10,7 @@ import { AdditionalClinicalSection } from './components/AdditionalClinicalSectio
 import { PrescriptionSection } from './components/PrescriptionSection';
 import { LabOrdersSection } from './components/LabOrdersSection';
 import { AdviceSection } from './components/AdviceSection';
+import { RemarksSection } from './components/RemarksSection';
 import { PdfActionToolbar } from './components/PdfActionToolbar';
 import { LiveA4Preview } from './components/preview/LiveA4Preview';
 
@@ -43,6 +44,11 @@ export default function App() {
     uhid: generateNextUhid(),
     age: '',
     sex: '',
+    isPregnant: 'No',
+    lmp: '',
+    llmp: '',
+    edd: '',
+    sedd: '',
     occupation: '',
     phoneNumber: '',
     address: '',
@@ -81,6 +87,11 @@ export default function App() {
       examOthers: '',
     },
     workingDiagnosis: { selected: [], others: '' },
+    remarks: {
+      title: "Doctor's Remarks",
+      content: '',
+      placement: 'after_diagnosis',
+    },
   };
   const [clinical, setClinical] = useState<ClinicalWorkflowState>(initialClinical);
 
@@ -262,6 +273,11 @@ export default function App() {
   const handleSelectFromLookup = (selected: PatientRecord) => {
     setPatient({
       ...selected,
+      isPregnant: selected.isPregnant || 'No',
+      lmp: selected.lmp || '',
+      llmp: selected.llmp || '',
+      edd: selected.edd || '',
+      sedd: selected.sedd || '',
       visitDate: new Date().toISOString().split('T')[0],
       visitType: 'Follow-up',
     });
@@ -376,6 +392,12 @@ export default function App() {
               <AdviceSection
                 advice={advice}
                 onChangeAdvice={setAdvice}
+              />
+
+              {/* Section 9: Doctor's Custom Remarks & Placement */}
+              <RemarksSection
+                remarks={clinical.remarks}
+                onChangeRemarks={(remarks) => setClinical((prev) => ({ ...prev, remarks }))}
               />
             </div>
 

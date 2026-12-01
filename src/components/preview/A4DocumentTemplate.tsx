@@ -5,6 +5,7 @@ import { ClinicalWorkflowState } from '../../types/clinical';
 import { MedicationItem } from '../../types/prescription';
 import { LabOrderItem, LabDepartment } from '../../types/labs';
 import { AdviceDetails } from '../../types';
+import { calculateGestationalAge } from '../../utils/obstetric';
 import {
   BILINGUAL_ADVICE_PRESETS,
   TIMING_TRANSLATIONS,
@@ -76,14 +77,54 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
   // Active Lab Prerequisites
   const activePrereqs = getActiveLabPrerequisites(labOrders);
 
-  // Pertinent History natural sentences
+  // 1. Pertinent History processing: deduplicate, clean phrases, filter non-history qualifiers
+  const cleanHistoryItem = (item: string): string => {
+    let text = item.trim();
+    if (/sudden onset vs gradual/i.test(text) || /relationship to meals/i.test(text)) {
+      return '';
+    }
+    text = text.replace(/^(history of|h\/o|known)\s+/i, '');
+    if (!text) return '';
+    return text.charAt(0).toLowerCase() + text.slice(1);
+  };
+
   const pertinentEntries = Object.entries(clinical.pertinentHistory || {});
-  const positiveItems = pertinentEntries
+  const rawPositive = pertinentEntries
     .filter(([_, status]) => status === 'yes')
-    .map(([item]) => item);
-  const negativeItems = pertinentEntries
+    .map(([item]) => cleanHistoryItem(item))
+    .filter(Boolean);
+  const rawNegative = pertinentEntries
     .filter(([_, status]) => status === 'no')
-    .map(([item]) => item);
+    .map(([item]) => cleanHistoryItem(item))
+    .filter(Boolean);
+
+  const positiveHistoryList = Array.from(new Set(rawPositive));
+  const negativeHistoryList = Array.from(new Set(rawNegative)).filter(
+    (item) => !positiveHistoryList.includes(item)
+  );
+
+  // 2. Obstetric / Pregnancy state
+  const isPregnant =
+    patient.isPregnant === 'Yes' ||
+    patient.isPregnant === true ||
+    (patient.sex === 'Female' && Boolean(patient.edd || patient.sedd || patient.llmp));
+  const gestationalAge = patient.lmp ? calculateGestationalAge(patient.lmp, patient.visitDate) : '';
+
+  // 3. Custom Doctor Remarks block renderer
+  const renderRemarksBlock = () => {
+    if (!clinical.remarks?.content?.trim()) return null;
+    const title = clinical.remarks.title?.trim() || "DOCTOR'S REMARKS";
+    return (
+      <div className="space-y-1" style={{ breakInside: 'avoid' }}>
+        <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+          {title}
+        </div>
+        <div className="py-1.5 px-2.5 rounded bg-[#f1fbfd]/60 border border-[#d1f0f4] text-[9px] text-[#1e293b] leading-relaxed whitespace-pre-wrap">
+          {clinical.remarks.content}
+        </div>
+      </div>
+    );
+  };
 
   // Systemic exam findings (if specific systems are not filled, default to standard normal clinical findings)
   const v = clinical.vitalsAndExam || ({} as any);
@@ -284,6 +325,59 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             ======================================================== */}
         {type === 'record' && (
           <div className="space-y-2">
+            {/* Obstetric / Antenatal Record (ANC) Block (right above Chief Complaints) */}
+            {isPregnant && (
+              <div
+                className="rounded-lg border border-[#d1f0f4] p-2 text-[9px]"
+                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid' }}
+              >
+                <div className="flex justify-between items-center border-b border-[#013c44]/20 pb-1 mb-1.5">
+                  <span className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase">
+                    OBSTETRIC / ANTENATAL RECORD (ANC)
+                  </span>
+                  {gestationalAge && (
+                    <span className="text-[8.5px] font-bold text-[#013c44] px-2 py-0.5 rounded bg-white border border-[#d1f0f4] shadow-2xs font-mono">
+                      POG: {gestationalAge}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="flex flex-col">
+                    <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider mb-0.5">
+                      LMP (Last Period)
+                    </span>
+                    <span className="font-bold text-[#1e293b] text-[9.5px]">
+                      {patient.lmp || '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider mb-0.5">
+                      LLMP (Previous)
+                    </span>
+                    <span className="font-semibold text-[#1e293b] text-[9.5px]">
+                      {patient.llmp || '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider mb-0.5">
+                      EDD (by Naegele)
+                    </span>
+                    <span className="font-bold text-[#013c44] text-[9.5px]">
+                      {patient.edd || '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[7.5px] font-bold text-[#64748b] uppercase tracking-wider mb-0.5">
+                      SEDD (Scan EDD)
+                    </span>
+                    <span className="font-semibold text-[#1e293b] text-[9.5px]">
+                      {patient.sedd || '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Chief Complaints */}
             {clinical.chiefComplaints.length > 0 && (
               <div className="space-y-1" style={{ breakInside: 'avoid' }}>
@@ -334,23 +428,39 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               </div>
             )}
 
-            {/* Pertinent Clinical History */}
-            {(positiveItems.length > 0 || negativeItems.length > 0) && (
-              <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
+            {clinical.remarks?.placement === 'after_complaints' && renderRemarksBlock()}
+
+            {/* Pertinent Clinical History (Deduplicated & Vertically Arranged) */}
+            {(positiveHistoryList.length > 0 || negativeHistoryList.length > 0) && (
+              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
                 <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
                   PERTINENT CLINICAL HISTORY
                 </div>
-                <div className="text-[9px] text-[#1e293b] space-y-0.5 pt-0.5">
-                  {positiveItems.length > 0 && (
-                    <div className="leading-snug">
-                      <span className="font-bold text-[#013c44]">History of: </span>
-                      <span>{positiveItems.join(', ')}.</span>
+                <div className="text-[9px] text-[#1e293b] space-y-1 pt-0.5">
+                  {positiveHistoryList.length > 0 && (
+                    <div className="space-y-0.5">
+                      {positiveHistoryList.map((item, idx) => (
+                        <div key={`pos-${idx}`} className="flex items-start gap-1 leading-snug">
+                          <span className="text-[#4ba09f] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
+                          <span>
+                            <span className="font-semibold text-[#013c44]">History of </span>
+                            <span>{item}</span>
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   )}
-                  {negativeItems.length > 0 && (
-                    <div className="leading-snug">
-                      <span className="font-bold text-[#64748b]">No history of: </span>
-                      <span>{negativeItems.join(', ')}.</span>
+                  {negativeHistoryList.length > 0 && (
+                    <div className="space-y-0.5">
+                      {negativeHistoryList.map((item, idx) => (
+                        <div key={`neg-${idx}`} className="flex items-start gap-1 leading-snug">
+                          <span className="text-[#64748b] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
+                          <span>
+                            <span className="font-semibold text-[#64748b]">No history of </span>
+                            <span>{item}</span>
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -390,6 +500,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 </div>
               </div>
             )}
+
+            {clinical.remarks?.placement === 'after_history' && renderRemarksBlock()}
 
             {/* Vitals & Physical Examination */}
             <div className="space-y-1" style={{ breakInside: 'avoid' }}>
@@ -484,6 +596,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               </div>
             </div>
 
+            {clinical.remarks?.placement === 'after_vitals' && renderRemarksBlock()}
+
             {/* Provisional / Working Diagnosis */}
             {diagnoses.length > 0 && (
               <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
@@ -495,6 +609,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 </div>
               </div>
             )}
+
+            {clinical.remarks?.placement === 'after_diagnosis' && renderRemarksBlock()}
 
             {/* Prescribed Medications Table (Rx) */}
             {medications.length > 0 && (
@@ -562,6 +678,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               </div>
             )}
 
+            {clinical.remarks?.placement === 'after_medications' && renderRemarksBlock()}
+
             {/* Grouped Lab Orders */}
             {labOrders.length > 0 && (
               <div className="space-y-1" style={{ breakInside: 'avoid' }}>
@@ -595,6 +713,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 </div>
               </div>
             )}
+
+            {clinical.remarks?.placement === 'after_labs' && renderRemarksBlock()}
 
             {/* Advice & Follow-Up */}
             {(selectedGeneralAdvice.length > 0 ||
@@ -674,6 +794,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 </div>
               </div>
             )}
+
+            {clinical.remarks?.placement === 'after_advice' && renderRemarksBlock()}
           </div>
         )}
 
@@ -964,7 +1086,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           DOCUMENT FOOTER & METADATA
           ======================================================== */}
       <div
-        className="mt-auto pt-2.5 border-t border-[#013c44]/20 text-center"
+        className="mt-auto pt-2.5 border-t border-[#013c44]/20 text-center a4-document-footer"
         style={{ breakInside: 'avoid' }}
       >
         <p className="text-[8.5px] font-medium text-[#64748b] tracking-wide">

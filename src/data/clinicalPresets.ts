@@ -14,7 +14,14 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Fever",
     associatedSymptoms: ["Chills / Rigors", "Body Ache", "Headache", "Sweating", "Loss of Appetite", "Burning Micturition", "Cough with Expectoration"],
-    suggestedPertinent: ["Travel history in past 2 weeks", "Mosquito bite history / Water stagnation", "Prior episode of similar fever", "Contact with TB patient", "Rash accompanying fever", "Joint pains with swelling"],
+    suggestedPertinent: [
+      "Recent travel history (past 2 weeks)",
+      "Mosquito bite history / Water stagnation exposure",
+      "Prior episodes of similar fever",
+      "Contact with active TB patient",
+      "Skin rash accompanying fever",
+      "Inflammatory joint pain with swelling"
+    ],
     hopiDefaults: {
       durationSuggestions: ["2 days", "3-5 days", "1 week", "2 weeks"],
       onsetSuggestions: ["Acute onset, continuous", "Intermittent with evening rise", "High grade with chills", "Low grade remittent"],
@@ -25,7 +32,13 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Dysuria (Burning Micturition)",
     associatedSymptoms: ["Increased Frequency", "Urgency", "Suprapubic Pain", "Hematuria (Red urine)", "Fever with Chills", "Flank / Loin Pain"],
-    suggestedPertinent: ["History of renal calculus / stones", "Catheterization in past month", "Inadequate water intake", "Vaginal/Urethral discharge", "Uncontrolled Diabetes"],
+    suggestedPertinent: [
+      "History of renal calculus / stones",
+      "Catheterization in past month",
+      "History of chronic low fluid intake",
+      "History of urethral / genital discharge",
+      "History of diabetes mellitus"
+    ],
     hopiDefaults: {
       durationSuggestions: ["2 days", "4 days", "1 week"],
       onsetSuggestions: ["Sudden onset, severe burning", "Gradual onset with increased frequency"],
@@ -36,7 +49,12 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Flank / Loin Pain",
     associatedSymptoms: ["Dysuria", "Gross Hematuria", "Nausea / Vomiting", "Radiation to Groin", "Fever"],
-    suggestedPertinent: ["Known kidney stone (Nephrolithiasis)", "History of gout / hyperuricemia", "Decreased urine output", "Similar colic pain in past"],
+    suggestedPertinent: [
+      "History of nephrolithiasis / kidney stones",
+      "History of gout / hyperuricemia",
+      "History of reduced urine output (Oliguria)",
+      "Recurrent episodes of similar colic pain"
+    ],
     hopiDefaults: {
       durationSuggestions: ["1 day (Acute)", "2-3 days", "Recurrent episodes"],
       onsetSuggestions: ["Colicky, spasmodic severe pain", "Dull ache radiating to groin/testes", "Sudden sharp agonizing pain"],
@@ -47,7 +65,13 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Abdominal Pain",
     associatedSymptoms: ["Nausea / Vomiting", "Abdominal Distension", "Constipation", "Diarrhea", "Heartburn / Acid Reflux", "Jaundice (Yellow eyes)"],
-    suggestedPertinent: ["Relationship to meals (Fast / Fatty foods)", "NSAID / Painkiller abuse", "Alcohol consumption history", "Prior abdominal surgery", "Loss of weight / appetite"],
+    suggestedPertinent: [
+      "History of peptic ulcer disease / gastritis",
+      "History of chronic NSAID / painkiller usage",
+      "History of alcohol consumption",
+      "History of prior abdominal surgery",
+      "History of significant weight loss / anorexia"
+    ],
     hopiDefaults: {
       durationSuggestions: ["Few hours", "2 days", "1 week", "Episodic for 1 month"],
       onsetSuggestions: ["Epigastric burning post-meals", "Right hypochondriac colic", "Generalized cramping", "Periumbilical shifting to RIF"],
@@ -58,7 +82,12 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Vomiting / Nausea",
     associatedSymptoms: ["Abdominal Cramps", "Watery Diarrhea", "Dehydration / Dry Mouth", "Fever", "Headache"],
-    suggestedPertinent: ["Food intake from outside / Street food", "Others in family also affected", "Blood in vomitus (Hematemesis)", "Head injury or vertigo"],
+    suggestedPertinent: [
+      "History of outside food / contaminated water ingestion",
+      "History of family members with similar illness",
+      "History of hematemesis (blood in vomit)",
+      "History of recent head injury or vertigo"
+    ],
     hopiDefaults: {
       durationSuggestions: ["1 day", "2 days", "Persistent since morning"],
       onsetSuggestions: ["Frequent non-bilious vomitus", "Post-prandial vomiting", "Projectile vomiting"],
@@ -69,7 +98,13 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Cough",
     associatedSymptoms: ["Sputum (Expectoration)", "Shortness of Breath", "Chest Tightness", "Wheezing", "Fever", "Sore Throat"],
-    suggestedPertinent: ["Hemoptysis (Blood in sputum)", "History of Asthma / Bronchitis", "Smoking history", "Night sweats and weight loss", "Recent cold / viral prodrome"],
+    suggestedPertinent: [
+      "History of hemoptysis (blood in sputum)",
+      "History of bronchial asthma / COPD",
+      "History of chronic smoking / tobacco use",
+      "History of unexplained night sweats / weight loss",
+      "History of recent viral upper respiratory infection"
+    ],
     hopiDefaults: {
       durationSuggestions: ["3 days", "1 week", "2-3 weeks", "> 3 weeks (Chronic)"],
       onsetSuggestions: ["Dry hacking paroxysmal", "Productive with yellowish/greenish sputum", "Nocturnal dry cough"],
@@ -80,7 +115,13 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Headache",
     associatedSymptoms: ["Photophobia / Phonophobia", "Nausea", "Neck Stiffness", "Blurred Vision", "Dizziness"],
-    suggestedPertinent: ["Aura or visual flashes before onset", "Stress / Lack of sleep", "History of Hypertension", "Recent head trauma", "Family history of Migraine"],
+    suggestedPertinent: [
+      "History of migraine / recurring vascular headaches",
+      "History of chronic stress or sleep deprivation",
+      "History of diagnosed hypertension",
+      "History of recent head trauma",
+      "Family history of migraine"
+    ],
     hopiDefaults: {
       durationSuggestions: ["Few hours", "2 days", "Chronic episodic"],
       onsetSuggestions: ["Throbbing unilateral hemicrania", "Band-like tightness (Tension)", "Sudden thunderclap severity"],
@@ -91,7 +132,12 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Loose Stools (Diarrhea)",
     associatedSymptoms: ["Abdominal Cramping / Tenesmus", "Vomiting", "Fever", "Extreme Weakness", "Thirst"],
-    suggestedPertinent: ["Blood or mucus in stool (Dysentery)", "Recent antibiotic usage", "History of outside food or contaminated water", "Reduced urine output"],
+    suggestedPertinent: [
+      "History of dysentery (blood or mucus in stool)",
+      "History of recent antibiotic use (past 1 month)",
+      "History of outside food / contaminated water intake",
+      "History of reduced urine output (Oliguria)"
+    ],
     hopiDefaults: {
       durationSuggestions: ["1-2 days", "3-5 days"],
       onsetSuggestions: ["Acute watery copious stools (Rice-water)", "Frequent small volume with tenesmus", "Semi-formed loose stools 4-6 times/day"],
@@ -102,7 +148,12 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Shortness of Breath (Dyspnea)",
     associatedSymptoms: ["Wheezing / Stridor", "Chest Discomfort", "Orthopnea / PND", "Pedal Edema", "Palpitations"],
-    suggestedPertinent: ["Known Cardiac / Heart Failure", "Known Asthma / COPD", "Sudden onset vs gradual on exertion", "Fever or deep vein thrombosis risk"],
+    suggestedPertinent: [
+      "History of ischemic heart disease / heart failure",
+      "History of bronchial asthma / COPD",
+      "History of deep vein thrombosis (DVT) / pulmonary embolism",
+      "History of prolonged immobilization or major surgery"
+    ],
     hopiDefaults: {
       durationSuggestions: ["Few hours", "2 days", "Chronic progressive on exertion"],
       onsetSuggestions: ["Acute nocturnal worsening", "Grade II - III NYHA Dyspnea on walking"],
@@ -113,7 +164,12 @@ export const COMMON_COMPLAINTS: ComplaintPreset[] = [
   {
     name: "Joint Pain (Arthralgia)",
     associatedSymptoms: ["Morning Stiffness", "Joint Swelling & Warmth", "Redness", "Restricted Movements", "Skin Rash"],
-    suggestedPertinent: ["Symmetrical small joint involvement (Hands/Feet)", "Large weight-bearing joints (Knees/Hips)", "History of Chikungunya / Dengue", "High serum uric acid"],
+    suggestedPertinent: [
+      "History of rheumatoid arthritis / autoimmune disease",
+      "History of joint trauma / prior surgery",
+      "History of Chikungunya or Dengue infection",
+      "History of hyperuricemia / gouty arthritis"
+    ],
     hopiDefaults: {
       durationSuggestions: ["1 week", "1 month", "Chronic recurrent > 6 months"],
       onsetSuggestions: ["Morning stiffness > 30 mins", "Pain worse on weight bearing / walking", "Migratory polyarthritis"],

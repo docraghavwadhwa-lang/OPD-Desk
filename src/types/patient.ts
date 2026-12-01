@@ -5,6 +5,10 @@ export interface PatientDetails {
   age: string;
   sex: 'Male' | 'Female' | 'Other' | '';
   lmp?: string;
+  isPregnant?: 'Yes' | 'No' | boolean;
+  llmp?: string;
+  edd?: string;
+  sedd?: string;
   occupation?: string;
   phoneNumber: string;
   address: string;

@@ -22,18 +22,9 @@ export interface ExportA4DocumentProps {
 }
 
 /**
- * Exports an authentic DOM element (rendered with A4DocumentTemplate)
- * directly to a crisp, print-ready A4 PDF.
- * Uses html-to-image (SVG foreignObject) so the browser's native text and layout
- * engine renders all modern fonts, letter-spacing, ligatures, and Hindi Unicode
- * with 100% fidelity identical to the live preview.
+ * Filtered style properties list that excludes bounding box height properties
+ * and grid row constraints so containers adapt dynamically to multi-line text and rows.
  */
-// Filtered style properties list that excludes bounding box height properties.
-// In WebKit / iOS Safari, sourceStyle.cssText is empty so html-to-image iterates
-// all computed style properties. Copying computed 'height', 'min-height', etc.
-// stamps hardcoded single-line pixel heights on block containers, which causes
-// multi-line text (e.g. wrapped English advice or clinic address) to overflow
-// and render directly on top of following sibling elements.
 const getSafeStyleProperties = (): string[] => {
   if (typeof window === 'undefined') return [];
   const excluded = new Set([
@@ -55,32 +46,55 @@ const getSafeStyleProperties = (): string[] => {
   );
 };
 
+interface PageSlice {
+  startY: number;
+  endY: number;
+  sliceHeight: number;
+}
+
+/**
+ * Exports an authentic DOM element (rendered with A4DocumentTemplate)
+ * directly to a crisp, print-ready A4 PDF with multi-page support.
+ * - Detects safe white-space cut points between cards and rows to prevent awkward slicing.
+ * - Ensures a consistent, beautiful footer appears on EVERY page.
+ * - Never forces single-page squishing when content requires 2+ pages.
+ */
 export const exportHtmlToPdf = async (
   element: HTMLElement,
-  filename?: string
+  filename?: string,
+  docTypeTitle: string = 'OPD visit sheet'
 ): Promise<jsPDF> => {
   // Ensure all fonts including Noto Sans Devanagari and Plus Jakarta Sans are loaded
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
 
-  // Lossless 300 DPI capture using native browser rendering engine
-  const safeProps = getSafeStyleProperties();
-  const imgData = await toPng(element, {
-    pixelRatio: 3,
-    backgroundColor: '#ffffff',
-    cacheBust: true,
-    ...(safeProps.length > 0 ? { includeStyleProperties: safeProps } : {}),
-  });
+  // Check if content exceeds single page (~1123px at 96 DPI / 297mm)
+  // If multi-page, hide the inline DOM footer during capture so we can place
+  // the repeating footer dynamically at the bottom of every page.
+  const isMultiPageContent = element.scrollHeight > 1140;
+  const inlineFooter = element.querySelector('.a4-document-footer') as HTMLElement | null;
 
-  const pdf = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-    compress: true,
-  });
+  if (isMultiPageContent && inlineFooter) {
+    inlineFooter.style.display = 'none';
+  }
 
-  // Calculate actual pixel dimensions
+  let imgData: string;
+  try {
+    const safeProps = getSafeStyleProperties();
+    imgData = await toPng(element, {
+      pixelRatio: 3,
+      backgroundColor: '#ffffff',
+      cacheBust: true,
+      ...(safeProps.length > 0 ? { includeStyleProperties: safeProps } : {}),
+    });
+  } finally {
+    if (isMultiPageContent && inlineFooter) {
+      inlineFooter.style.display = '';
+    }
+  }
+
+  // Load rendered capture image
   const img = new Image();
   img.src = imgData;
   await new Promise<void>((resolve, reject) => {
@@ -88,34 +102,197 @@ export const exportHtmlToPdf = async (
     img.onerror = reject;
   });
 
-  const imgWidth = 210; // A4 width in mm
-  const pageHeight = 297; // A4 height in mm
-  const imgHeight = (img.naturalHeight * imgWidth) / img.naturalWidth;
+  const imgWidth = img.naturalWidth;
+  const imgHeight = img.naturalHeight;
 
-  // Single page fit with proportional aspect ratio preservation
-  // If the rendered content is within ~15% of A4 height (up to 342mm),
-  // auto-fit to a single page so the prescription/OPD record never leaves
-  // an awkward 2-3 lines on a mostly blank second page.
-  if (imgHeight <= pageHeight) {
-    pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
-  } else if (imgHeight <= pageHeight + 45) {
-    const scale = pageHeight / imgHeight;
-    const scaledWidth = imgWidth * scale;
-    const offsetX = (imgWidth - scaledWidth) / 2;
-    pdf.addImage(imgData, 'PNG', offsetX, 0, scaledWidth, pageHeight, undefined, 'FAST');
-  } else {
-    let heightLeft = imgHeight;
-    let position = 0;
+  // A4 aspect ratio: height / width = 297 / 210 = 1.4142857
+  const pageHeightPx = Math.round(imgWidth * (297 / 210));
+  const pxPerMm = imgWidth / 210;
 
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-    heightLeft -= pageHeight;
+  // 1. Single Page Document: Content fits completely on 1 page
+  if (imgHeight <= pageHeightPx) {
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      compress: true,
+    });
 
-    while (heightLeft > 10) {
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-      heightLeft -= pageHeight;
+    const renderedHeightMm = (imgHeight * 210) / imgWidth;
+    pdf.addImage(imgData, 'PNG', 0, 0, 210, renderedHeightMm, undefined, 'FAST');
+
+    if (filename) {
+      pdf.save(filename);
     }
+    return pdf;
+  }
+
+  // 2. Multi-Page Document: Intelligent White-Space Page Slicing
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = imgWidth;
+  sourceCanvas.height = imgHeight;
+  const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+  if (!sourceCtx) {
+    throw new Error('Canvas 2D context not available');
+  }
+  sourceCtx.drawImage(img, 0, 0);
+
+  // Reserved space at bottom of each page for repeating footer
+  const reservedFooterPx = Math.round(18 * pxPerMm);
+  // Top margin on subsequent pages
+  const topMarginPx = Math.round(8 * pxPerMm);
+
+  // Helper to determine if a scan line is clean white/near-white space
+  const marginCheck = Math.round(imgWidth * 0.05);
+  const checkWidth = imgWidth - marginCheck * 2;
+
+  const isRowCleanWhite = (y: number): boolean => {
+    if (y < 0 || y >= imgHeight) return true;
+    const rowData = sourceCtx.getImageData(marginCheck, y, checkWidth, 1).data;
+    // Check every 4th pixel for speed and precision
+    for (let i = 0; i < rowData.length; i += 16) {
+      const r = rowData[i];
+      const g = rowData[i + 1];
+      const b = rowData[i + 2];
+      // Light tint #f1fbfd has r=241, g=251, b=253.
+      // Pure gap between cards/rows is white (r>252, g>252, b>252).
+      if (r < 252 || g < 252 || b < 252) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Calculate slice boundaries
+  const slices: PageSlice[] = [];
+  let currentY = 0;
+
+  while (currentY < imgHeight) {
+    const isFirstPage = slices.length === 0;
+    const availableHeightPx = isFirstPage
+      ? pageHeightPx - reservedFooterPx
+      : pageHeightPx - topMarginPx - reservedFooterPx;
+
+    // Remaining content fits on this final page
+    if (currentY + availableHeightPx >= imgHeight) {
+      slices.push({
+        startY: currentY,
+        endY: imgHeight,
+        sliceHeight: imgHeight - currentY,
+      });
+      break;
+    }
+
+    const targetCutY = currentY + availableHeightPx;
+    // Search upwards by up to ~25% of available page height
+    const minSearchY = currentY + Math.round(availableHeightPx * 0.75);
+
+    let bestCutY = targetCutY;
+    let foundWhite = false;
+
+    // Scan backwards from targetCutY looking for a clean white gap between sections/rows
+    for (let y = targetCutY; y >= minSearchY; y--) {
+      if (isRowCleanWhite(y)) {
+        bestCutY = y;
+        foundWhite = true;
+        break;
+      }
+    }
+
+    // Fallback if no 100% white line was found: pick line with fewest non-white pixels
+    if (!foundWhite) {
+      let minDarkPixels = Infinity;
+      for (let y = targetCutY; y >= minSearchY; y -= 2) {
+        const rowData = sourceCtx.getImageData(marginCheck, y, checkWidth, 1).data;
+        let darkCount = 0;
+        for (let i = 0; i < rowData.length; i += 16) {
+          if (rowData[i] < 245 || rowData[i + 1] < 245 || rowData[i + 2] < 245) {
+            darkCount++;
+          }
+        }
+        if (darkCount < minDarkPixels) {
+          minDarkPixels = darkCount;
+          bestCutY = y;
+          if (darkCount === 0) break;
+        }
+      }
+    }
+
+    slices.push({
+      startY: currentY,
+      endY: bestCutY,
+      sliceHeight: bestCutY - currentY,
+    });
+    currentY = bestCutY;
+  }
+
+  const totalPages = slices.length;
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
+  // Render each slice onto an authentic 210mm x 297mm page with repeating footer
+  for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+    const slice = slices[pageIdx];
+    const isFirstPage = pageIdx === 0;
+
+    const pageCanvas = document.createElement('canvas');
+    pageCanvas.width = imgWidth;
+    pageCanvas.height = pageHeightPx;
+    const pageCtx = pageCanvas.getContext('2d');
+    if (!pageCtx) continue;
+
+    // Crisp white background
+    pageCtx.fillStyle = '#ffffff';
+    pageCtx.fillRect(0, 0, imgWidth, pageHeightPx);
+
+    // Draw content slice
+    const destY = isFirstPage ? 0 : topMarginPx;
+    pageCtx.drawImage(
+      sourceCanvas,
+      0,
+      slice.startY,
+      imgWidth,
+      slice.sliceHeight,
+      0,
+      destY,
+      imgWidth,
+      slice.sliceHeight
+    );
+
+    // Draw repeating consistent footer at bottom of EVERY page
+    const footerY = pageHeightPx - Math.round(8 * pxPerMm);
+    const lineY = footerY - Math.round(5 * pxPerMm);
+
+    // Subtle hairline divider rule (#013c44 at 20% opacity)
+    pageCtx.strokeStyle = '#013c44';
+    pageCtx.globalAlpha = 0.2;
+    pageCtx.lineWidth = Math.max(1, Math.round(pxPerMm * 0.25));
+    pageCtx.beginPath();
+    pageCtx.moveTo(Math.round(10 * pxPerMm), lineY);
+    pageCtx.lineTo(imgWidth - Math.round(10 * pxPerMm), lineY);
+    pageCtx.stroke();
+    pageCtx.globalAlpha = 1.0;
+
+    // Centered footer text with page indicator
+    pageCtx.fillStyle = '#64748b';
+    const fontSizePx = Math.round(pxPerMm * 2.8); // approx 8.5pt font
+    pageCtx.font = `500 ${fontSizePx}px 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif`;
+    pageCtx.textAlign = 'center';
+    pageCtx.textBaseline = 'middle';
+
+    const footerText = `Please bring this ${docTypeTitle} on your follow-up`;
+    const pageNumberText = totalPages > 1 ? `  •  Page ${pageIdx + 1} of ${totalPages}` : '';
+    pageCtx.fillText(`${footerText}${pageNumberText}`, imgWidth / 2, footerY);
+
+    const pagePng = pageCanvas.toDataURL('image/png');
+    if (pageIdx > 0) {
+      pdf.addPage();
+    }
+    pdf.addImage(pagePng, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
   }
 
   if (filename) {
@@ -142,7 +319,6 @@ export const exportA4Document = async ({
     await document.fonts.ready;
   }
 
-  // Create isolated offscreen container placed outside viewport so there is no visual flicker
   const container = document.createElement('div');
   container.style.position = 'absolute';
   container.style.top = '0';
@@ -171,12 +347,12 @@ export const exportA4Document = async ({
           />
         </div>
       );
-      // Allow DOM mount and layout cycle
       setTimeout(resolve, 250);
     });
 
     const targetEl = (container.firstElementChild as HTMLElement) || container;
-    const pdf = await exportHtmlToPdf(targetEl, filename);
+    const docTypeTitle = type === 'prescription' ? 'prescription slip' : 'OPD visit sheet';
+    const pdf = await exportHtmlToPdf(targetEl, filename, docTypeTitle);
 
     root.unmount();
     return pdf;
