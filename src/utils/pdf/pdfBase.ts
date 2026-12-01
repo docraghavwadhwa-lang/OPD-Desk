@@ -284,7 +284,7 @@ export const drawDoctorSignatureBox = (doc: jsPDF, header: DoctorHeader, yPos?: 
  * Empty footer function to keep A4 clean (no "Page 1 of 1" and no app name per Requirement 2)
  */
 /**
- * Preserves clean bottom margin without rendering footer text per user request
+ * Adds the same minimal follow-up note to every PDF page, without page numbers or app branding.
  */
 export const drawFooter = (doc: jsPDF, _header?: DoctorHeader, _pageNum?: number, _totalPages?: number): void => {
   const total = doc.getNumberOfPages();
@@ -298,7 +298,6 @@ export const drawFooter = (doc: jsPDF, _header?: DoctorHeader, _pageNum?: number
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
-    const pageStr = total > 1 ? `  •  Page ${i} of ${total}` : '';
-    doc.text(`Please bring this OPD visit sheet on your follow-up${pageStr}`, 105, 291.5, { align: 'center' });
+    doc.text('Please bring this OPD visit sheet on your follow-up', 105, 291.5, { align: 'center' });
   }
 };

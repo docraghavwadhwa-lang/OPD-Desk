@@ -13,6 +13,29 @@
   font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
+/* Page breaking and section cohesion rules */
+.a4-section-heading {
+  break-after: avoid !important;
+  page-break-after: avoid !important;
+}
+
+.a4-avoid-break-inside,
+.a4-avoid-break,
+.a4-compact-block,
+.a4-advice-block,
+.a4-review-callout,
+.a4-complaint-item,
+.a4-medication-row,
+.a4-lab-card,
+.a4-signature-block,
+.a4-vitals-block,
+.a4-anc-block,
+.a4-diagnosis-block,
+.a4-remarks-block {
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
 @media print {
   body {
     background: white !important;
@@ -34,6 +57,29 @@
     padding: 0 !important;
     width: 100% !important;
     min-height: auto !important;
+  }
+  .a4-section-heading {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  .a4-avoid-break-inside,
+  .a4-avoid-break,
+  .a4-compact-block,
+  .a4-review-callout,
+  .a4-complaint-item,
+  .a4-medication-row,
+  .a4-lab-card,
+  .a4-signature-block,
+  .a4-vitals-block,
+  .a4-anc-block,
+  .a4-diagnosis-block,
+  .a4-remarks-block {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  tr.a4-medication-row {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 

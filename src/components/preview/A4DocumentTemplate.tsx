@@ -115,8 +115,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
     if (!clinical.remarks?.content?.trim()) return null;
     const title = clinical.remarks.title?.trim() || "DOCTOR'S REMARKS";
     return (
-      <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-        <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+      <div className="space-y-1 a4-avoid-break-inside a4-remarks-block" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+        <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
           {title}
         </div>
         <div className="py-1.5 px-2.5 rounded bg-[#f1fbfd]/60 border border-[#d1f0f4] text-[9px] text-[#1e293b] leading-relaxed whitespace-pre-wrap">
@@ -169,7 +169,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
         {/* ========================================================
             1. HEADER (Left: Clinic/Doctor Info, Right: Title/Date)
             ======================================================== */}
-        <div className="flex justify-between items-start pb-2 border-b border-[#013c44]/20">
+        <div className="flex justify-between items-start pb-2 border-b border-[#013c44]/20 a4-avoid-break-inside a4-clinic-header" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
           {/* Left Header */}
           <div className="flex-1 pr-4 max-w-[138mm] flex flex-col gap-0.5">
             <div className="text-[15px] font-bold tracking-tight text-[#013c44] leading-snug">
@@ -221,8 +221,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             2. PATIENT PARTICULARS STRIP (Airy 2-row grid, no overlap)
             ======================================================== */}
         <div
-          className="my-1 rounded-lg border border-[#d1f0f4] p-2.5 text-[9.5px] w-full box-border"
-          style={{ backgroundColor: '#f1fbfd', height: 'auto', minHeight: 'auto' }}
+          className="my-1 rounded-lg border border-[#d1f0f4] p-2.5 text-[9.5px] w-full box-border a4-avoid-break-inside a4-patient-banner"
+          style={{ backgroundColor: '#f1fbfd', height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
         >
           {/* Row 1: Patient Name, UHID, Age/Sex/LMP, Visit Type */}
           <div className="grid grid-cols-[1.3fr_0.9fr_1.3fr_1fr] gap-x-3 items-center w-full">
@@ -328,10 +328,10 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             {/* Obstetric / Antenatal Record (ANC) Block (right above Chief Complaints) */}
             {isPregnant && (
               <div
-                className="rounded-lg border border-[#d1f0f4] p-2 text-[9px]"
-                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid' }}
+                className="rounded-lg border border-[#d1f0f4] p-2 text-[9px] a4-avoid-break-inside a4-anc-block"
+                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid', pageBreakInside: 'avoid' }}
               >
-                <div className="flex justify-between items-center border-b border-[#013c44]/20 pb-1 mb-1.5">
+                <div className="flex justify-between items-center border-b border-[#013c44]/20 pb-1 mb-1.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   <span className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase">
                     OBSTETRIC / ANTENATAL RECORD (ANC)
                   </span>
@@ -380,8 +380,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {/* Chief Complaints */}
             {clinical.chiefComplaints.length > 0 && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1">
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   CHIEF COMPLAINTS
                 </div>
                 <div className="space-y-1 pt-0.5">
@@ -404,7 +404,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     return (
                       <div
                         key={c.id}
-                        className="py-1 px-2.5 rounded bg-[#f1fbfd]/50 border border-[#d1f0f4]/50 flex flex-col gap-0.5"
+                        className="py-1 px-2.5 rounded bg-[#f1fbfd]/50 border border-[#d1f0f4]/50 flex flex-col gap-0.5 a4-avoid-break-inside a4-complaint-item"
+                        style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
                       >
                         <div className="flex justify-between items-center gap-2">
                           <span className="flex-1 min-w-0 font-bold text-[#1e293b] text-[9.5px] uppercase tracking-wide leading-snug whitespace-normal break-normal">
@@ -432,8 +433,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {/* Pertinent Clinical History (Deduplicated & Vertically Arranged) */}
             {(positiveHistoryList.length > 0 || negativeHistoryList.length > 0) && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1 a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   PERTINENT CLINICAL HISTORY
                 </div>
                 <div className="text-[9px] text-[#1e293b] space-y-1 pt-0.5">
@@ -472,8 +473,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               clinical.pastHistory?.others ||
               clinical.familyHistory?.selected?.length > 0 ||
               clinical.familyHistory?.others) && (
-              <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-0.5 a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   PAST MEDICAL & FAMILY HISTORY
                 </div>
                 <div className="text-[9px] text-[#1e293b] space-y-0.5 pt-0.5">
@@ -504,8 +505,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             {clinical.remarks?.placement === 'after_history' && renderRemarksBlock()}
 
             {/* Vitals & Physical Examination */}
-            <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-              <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+            <div className="space-y-1 a4-avoid-break-inside a4-vitals-block" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                 VITALS & PHYSICAL EXAMINATION
               </div>
               {/* Vitals capsules with whitespace-nowrap and clean spacing */}
@@ -600,8 +601,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {/* Provisional / Working Diagnosis */}
             {diagnoses.length > 0 && (
-              <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-0.5 a4-avoid-break-inside a4-diagnosis-block" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   PROVISIONAL / WORKING DIAGNOSIS
                 </div>
                 <div className="text-[10.5px] font-bold text-[#013c44] pt-0.5 leading-snug">
@@ -614,13 +615,13 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {/* Prescribed Medications Table (Rx) */}
             {medications.length > 0 && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1">
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   PRESCRIBED MEDICATIONS (RX)
                 </div>
                 <div className="border border-slate-200 rounded-md overflow-hidden">
                   <table className="w-full text-left text-[9px] table-fixed">
-                    <thead className="bg-[#f1fbfd] text-[#013c44] font-bold border-b border-[#d1f0f4]">
+                    <thead className="bg-[#f1fbfd] text-[#013c44] font-bold border-b border-[#d1f0f4]" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                       <tr>
                         <th className="w-[36%] p-1.5 align-middle text-left font-bold">Generic Medicine</th>
                         <th className="w-[16%] p-1.5 align-middle text-left font-bold">Form & Strength</th>
@@ -633,7 +634,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                       {medications.map((m) => {
                         const hinTiming = TIMING_TRANSLATIONS[m.timing];
                         return (
-                          <tr key={m.id} className="hover:bg-slate-50/50">
+                          <tr key={m.id} className="hover:bg-slate-50/50 a4-avoid-break-inside a4-medication-row" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                             <td className="w-[36%] p-1.5 align-middle text-left">
                               <div className="font-bold text-[#1e293b] text-[9.5px] uppercase tracking-wide leading-snug">
                                 {m.genericName}
@@ -682,8 +683,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {/* Grouped Lab Orders */}
             {labOrders.length > 0 && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1">
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   ORDERED INVESTIGATIONS ({labOrders.length})
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[9px] pt-0.5 items-start">
@@ -693,8 +694,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     return (
                       <div
                         key={d}
-                        className="rounded-md border border-[#d1f0f4] bg-[#f1fbfd]/50 p-2 flex flex-col h-auto"
-                        style={{ height: 'auto', minHeight: 'auto' }}
+                        className="rounded-md border border-[#d1f0f4] bg-[#f1fbfd]/50 p-2 flex flex-col h-auto a4-avoid-break-inside a4-lab-card"
+                        style={{ height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
                       >
                         <div className="font-bold text-[#013c44] uppercase text-[8.5px] border-b border-[#d1f0f4] pb-1 mb-1 tracking-wider truncate">
                           {d}
@@ -722,14 +723,14 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               advice.customAdvice ||
               advice.customRedFlags ||
               advice.followUp) && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1 a4-advice-block">
+                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   ADVICE & FOLLOW-UP INSTRUCTIONS
                 </div>
                 <div className="space-y-1 pt-0.5 text-[9px]">
                   {/* General Advice */}
                   {selectedGeneralAdvice.map((item) => (
-                    <div key={item!.id} className="leading-snug">
+                    <div key={item!.id} className="leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <div className="text-[#1e293b] flex items-start gap-1.5">
                         <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
                         <div className="flex-1 min-w-0">
@@ -763,7 +764,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
                   {/* Custom Advice */}
                   {advice.customAdvice && (
-                    <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug">
+                    <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
                       <div className="flex-1 min-w-0">{advice.customAdvice}</div>
                     </div>
@@ -771,7 +772,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
                   {/* Custom Red Flags */}
                   {advice.customRedFlags && (
-                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug">
+                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
                       <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
                     </div>
@@ -780,8 +781,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   {/* Follow-up Note */}
                   {advice.followUp && (
                     <div
-                      className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1"
-                      style={{ height: 'auto', minHeight: 'auto' }}
+                      className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1 a4-avoid-break-inside a4-review-callout"
+                      style={{ height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
                     >
                       <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
                         Review / Follow-Up:
@@ -806,8 +807,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
           <div className="space-y-2.5">
             {/* Working Diagnosis if present */}
             {diagnoses.length > 0 && (
-              <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9px] font-bold text-[#64748b] uppercase tracking-wider">
+              <div className="space-y-0.5 a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div className="text-[9px] font-bold text-[#64748b] uppercase tracking-wider a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   Diagnosis / Indication:
                 </div>
                 <div className="text-[10.5px] font-bold text-[#013c44]">
@@ -817,8 +818,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             )}
 
             {/* Prescribed Medications Table */}
-            <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-              <div className="flex justify-between items-center border-b border-[#013c44]/20 pb-0.5">
+            <div className="space-y-1">
+              <div className="flex justify-between items-center border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                 <span className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider">
                   Medications to Dispense (Rx)
                 </span>
@@ -849,7 +850,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                       medications.map((m) => {
                         const hinTiming = TIMING_TRANSLATIONS[m.timing];
                         return (
-                          <tr key={m.id} className="hover:bg-slate-50/50">
+                          <tr key={m.id} className="hover:bg-slate-50/50 a4-avoid-break-inside a4-medication-row" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                             <td className="w-[36%] p-1.5 align-middle text-left">
                               <div className="font-bold text-[#1e293b] text-[9.5px] tracking-wide uppercase leading-snug">
                                 {m.genericName}
@@ -897,8 +898,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               selectedRedFlags.length > 0 ||
               advice.customAdvice ||
               advice.followUp) && (
-              <div className="space-y-1" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5">
+              <div className="space-y-1 a4-advice-block">
+                <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   Instructions & Emergency Precautions
                 </div>
                 <div className="space-y-1 pt-0.5 text-[9px]">
@@ -973,8 +974,8 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
         {type === 'labs' && (
           <div className="space-y-2.5">
             {diagnoses.length > 0 && (
-              <div className="space-y-0.5" style={{ breakInside: 'avoid' }}>
-                <div className="text-[9px] font-bold text-[#64748b] uppercase tracking-wider">
+              <div className="space-y-0.5 a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                <div className="text-[9px] font-bold text-[#64748b] uppercase tracking-wider a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   Clinical Indication / Diagnosis:
                 </div>
                 <div className="text-[10.5px] font-bold text-[#013c44]">
@@ -984,7 +985,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             )}
 
             <div className="space-y-2">
-              <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5">
+              <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                 Investigations Requisitioned ({labOrders.length})
               </div>
 
@@ -993,7 +994,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 if (tests.length === 0) return null;
 
                 return (
-                  <div key={dept} className="border border-slate-200 rounded-md overflow-hidden">
+                  <div key={dept} className="border border-slate-200 rounded-md overflow-hidden a4-avoid-break-inside a4-lab-card" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                     <div className="bg-[#f1fbfd] px-2.5 py-1 font-bold text-[#013c44] text-[9px] border-b border-[#d1f0f4] uppercase tracking-wider">
                       {dept} Department
                     </div>
@@ -1029,10 +1030,10 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
             {/* Dynamic Test-Specific Patient Pre-Requisites */}
             {activePrereqs.length > 0 && (
               <div
-                className="p-2 rounded-lg border border-[#d1f0f4] space-y-1"
-                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid' }}
+                className="p-2 rounded-lg border border-[#d1f0f4] space-y-1 a4-avoid-break-inside"
+                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid', pageBreakInside: 'avoid' }}
               >
-                <div className="text-[9px] font-bold text-[#013c44] uppercase tracking-wider">
+                <div className="text-[9px] font-bold text-[#013c44] uppercase tracking-wider a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
                   Special Patient Preparation & Sample Collection Instructions:
                 </div>
                 <div className="space-y-1 text-[8.5px]">
@@ -1061,7 +1062,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       {/* ========================================================
           SIGNATURE & DOCTOR AUTHENTICATION SECTION
           ======================================================== */}
-      <div className="mt-6 pt-3 pb-1" style={{ breakInside: 'avoid' }}>
+      <div className="mt-6 pt-3 pb-1 a4-avoid-break-inside a4-signature-block" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
         {/* Doctor Physical Signature */}
         <div className="flex justify-end">
           <div className="w-56 text-right">

@@ -52,11 +52,19 @@ interface PageSlice {
   sliceHeight: number;
 }
 
+interface ForbiddenZone {
+  top: number;
+  bottom: number;
+  description?: string;
+}
+
 /**
  * Exports an authentic DOM element (rendered with A4DocumentTemplate)
  * directly to a crisp, print-ready A4 PDF with multi-page support.
+ * - Enforces break-after: avoid on section headings to eliminate orphaned headings.
+ * - Enforces break-inside: avoid on compact blocks, cards, and rows.
  * - Detects safe white-space cut points between cards and rows to prevent awkward slicing.
- * - Ensures a consistent, beautiful footer appears on EVERY page.
+ * - Ensures a consistent, beautiful footer appears on EVERY page without page numbers or app branding.
  * - Never forces single-page squishing when content requires 2+ pages.
  */
 export const exportHtmlToPdf = async (
@@ -67,6 +75,53 @@ export const exportHtmlToPdf = async (
   // Ensure all fonts including Noto Sans Devanagari and Plus Jakarta Sans are loaded
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
+  }
+
+  // Measure DOM layout boundaries before capture to detect headings and compact blocks.
+  const rootRect = element.getBoundingClientRect();
+  const rootTop = rootRect.top;
+  const rootWidth = rootRect.width || element.offsetWidth || 793.7;
+
+  const rawIntervals: ForbiddenZone[] = [];
+  const headingEls = Array.from(element.querySelectorAll('.a4-section-heading')) as HTMLElement[];
+  const avoidEls = Array.from(element.querySelectorAll('.a4-avoid-break-inside')) as HTMLElement[];
+
+  // Keep each heading together with the first real content block that follows it.
+  for (const h of headingEls) {
+    const hRect = h.getBoundingClientRect();
+    const hTop = hRect.top - rootTop;
+    const hBottom = hRect.bottom - rootTop;
+    const headingText = h.textContent?.trim().slice(0, 40) ?? 'Section heading';
+
+    let firstBlock: HTMLElement | null = null;
+    let sibling = h.nextElementSibling as HTMLElement | null;
+    while (sibling && !firstBlock) {
+      if (sibling.classList.contains('a4-avoid-break-inside')) {
+        firstBlock = sibling;
+        break;
+      }
+      firstBlock = sibling.querySelector('.a4-avoid-break-inside') as HTMLElement | null;
+      sibling = sibling.nextElementSibling as HTMLElement | null;
+    }
+
+    const firstRect = firstBlock?.getBoundingClientRect();
+    const groupBottom = firstRect ? firstRect.bottom - rootTop : hBottom + 24;
+    rawIntervals.push({
+      // Include a small visual safety margin because font glyphs can paint outside the heading box.
+      top: Math.max(0, hTop - 16),
+      bottom: Math.max(hBottom, groupBottom) + 8,
+      description: `Heading + first item: ${headingText}`,
+    });
+  }
+
+  // Keep compact cards and individual rows intact, but let long lists flow between items.
+  for (const block of avoidEls) {
+    const rect = block.getBoundingClientRect();
+    const top = rect.top - rootTop;
+    const bottom = rect.bottom - rootTop;
+    if (bottom > top + 2) {
+      rawIntervals.push({ top, bottom, description: `Block: ${block.className.slice(0, 30)}` });
+    }
   }
 
   // Check if content exceeds single page (~1123px at 96 DPI / 297mm)
@@ -108,6 +163,7 @@ export const exportHtmlToPdf = async (
   // A4 aspect ratio: height / width = 297 / 210 = 1.4142857
   const pageHeightPx = Math.round(imgWidth * (297 / 210));
   const pxPerMm = imgWidth / 210;
+  const scale = imgWidth / rootWidth;
 
   // 1. Single Page Document: Content fits completely on 1 page
   if (imgHeight <= pageHeightPx) {
@@ -128,6 +184,34 @@ export const exportHtmlToPdf = async (
   }
 
   // 2. Multi-Page Document: Intelligent White-Space Page Slicing
+  // Scale and merge forbidden cut intervals to raster coordinates
+  const forbiddenZones: ForbiddenZone[] = [];
+  if (rawIntervals.length > 0) {
+    const scaledIntervals = rawIntervals
+      .map((z) => ({
+        top: Math.floor(z.top * scale),
+        bottom: Math.ceil(z.bottom * scale),
+        description: z.description,
+      }))
+      .sort((a, b) => a.top - b.top);
+
+    let current = { ...scaledIntervals[0] };
+    for (let i = 1; i < scaledIntervals.length; i++) {
+      const next = scaledIntervals[i];
+      if (next.top <= current.bottom) {
+        current.bottom = Math.max(current.bottom, next.bottom);
+      } else {
+        forbiddenZones.push(current);
+        current = { ...next };
+      }
+    }
+    forbiddenZones.push(current);
+  }
+
+  const isYInForbiddenZone = (y: number): boolean => {
+    return forbiddenZones.some((z) => y >= z.top && y < z.bottom);
+  };
+
   const sourceCanvas = document.createElement('canvas');
   sourceCanvas.width = imgWidth;
   sourceCanvas.height = imgHeight;
@@ -137,9 +221,9 @@ export const exportHtmlToPdf = async (
   }
   sourceCtx.drawImage(img, 0, 0);
 
-  // Reserved space at bottom of each page for repeating footer
+  // Reserved space at bottom of each page for repeating footer (18mm)
   const reservedFooterPx = Math.round(18 * pxPerMm);
-  // Top margin on subsequent pages
+  // Top margin on subsequent pages (8mm)
   const topMarginPx = Math.round(8 * pxPerMm);
 
   // Helper to determine if a scan line is clean white/near-white space
@@ -163,7 +247,7 @@ export const exportHtmlToPdf = async (
     return true;
   };
 
-  // Calculate slice boundaries
+  // Calculate slice boundaries respecting section cohesion and avoided breaks
   const slices: PageSlice[] = [];
   let currentY = 0;
 
@@ -184,14 +268,31 @@ export const exportHtmlToPdf = async (
     }
 
     const targetCutY = currentY + availableHeightPx;
-    // Search upwards by up to ~25% of available page height
-    const minSearchY = currentY + Math.round(availableHeightPx * 0.75);
+    let maxAllowedCutY = targetCutY;
 
-    let bestCutY = targetCutY;
+    // If targetCutY lands inside a forbidden zone (e.g. within an advice block,
+    // immediately after an orphaned heading, or inside a table row/lab card),
+    // adjust maxAllowedCutY to start BEFORE that zone
+    for (const z of forbiddenZones) {
+      if (targetCutY >= z.top && targetCutY < z.bottom) {
+        // Only pull back if doing so leaves a reasonable slice (at least 20mm of content)
+        if (z.top > currentY + Math.round(20 * pxPerMm)) {
+          maxAllowedCutY = z.top;
+        }
+        break;
+      }
+    }
+
+    // Search upwards from maxAllowedCutY looking for a clean white gap between sections/rows
+    const minSearchY = currentY + Math.round(availableHeightPx * 0.45);
+    let bestCutY = maxAllowedCutY;
     let foundWhite = false;
 
-    // Scan backwards from targetCutY looking for a clean white gap between sections/rows
-    for (let y = targetCutY; y >= minSearchY; y--) {
+    // 1. Scan backwards looking for a clean white gap strictly OUTSIDE forbidden zones
+    for (let y = maxAllowedCutY; y >= minSearchY; y--) {
+      if (isYInForbiddenZone(y)) {
+        continue;
+      }
       if (isRowCleanWhite(y)) {
         bestCutY = y;
         foundWhite = true;
@@ -199,14 +300,18 @@ export const exportHtmlToPdf = async (
       }
     }
 
-    // Fallback if no 100% white line was found: pick line with fewest non-white pixels
+    // 2. Secondary search if no 100% white line outside forbidden zones was found:
+    // pick line with fewest non-white pixels outside forbidden zones
     if (!foundWhite) {
       let minDarkPixels = Infinity;
-      for (let y = targetCutY; y >= minSearchY; y -= 2) {
+      for (let y = maxAllowedCutY; y >= minSearchY; y -= 2) {
+        if (isYInForbiddenZone(y)) {
+          continue;
+        }
         const rowData = sourceCtx.getImageData(marginCheck, y, checkWidth, 1).data;
         let darkCount = 0;
         for (let i = 0; i < rowData.length; i += 16) {
-          if (rowData[i] < 245 || rowData[i + 1] < 245 || rowData[i + 2] < 245) {
+          if (rowData[i] < 248 || rowData[i + 1] < 248 || rowData[i + 2] < 248) {
             darkCount++;
           }
         }
@@ -216,6 +321,11 @@ export const exportHtmlToPdf = async (
           if (darkCount === 0) break;
         }
       }
+    }
+
+    // Safety fallback: if bestCutY did not advance sufficiently, force advance
+    if (bestCutY <= currentY + Math.round(20 * pxPerMm)) {
+      bestCutY = targetCutY;
     }
 
     slices.push({
@@ -277,7 +387,7 @@ export const exportHtmlToPdf = async (
     pageCtx.stroke();
     pageCtx.globalAlpha = 1.0;
 
-    // Centered footer text with page indicator
+    // Centered footer text with NO page numbers and NO app/system name per requirements
     pageCtx.fillStyle = '#64748b';
     const fontSizePx = Math.round(pxPerMm * 2.8); // approx 8.5pt font
     pageCtx.font = `500 ${fontSizePx}px 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif`;
@@ -285,8 +395,7 @@ export const exportHtmlToPdf = async (
     pageCtx.textBaseline = 'middle';
 
     const footerText = `Please bring this ${docTypeTitle} on your follow-up`;
-    const pageNumberText = totalPages > 1 ? `  •  Page ${pageIdx + 1} of ${totalPages}` : '';
-    pageCtx.fillText(`${footerText}${pageNumberText}`, imgWidth / 2, footerY);
+    pageCtx.fillText(footerText, imgWidth / 2, footerY);
 
     const pagePng = pageCanvas.toDataURL('image/png');
     if (pageIdx > 0) {
