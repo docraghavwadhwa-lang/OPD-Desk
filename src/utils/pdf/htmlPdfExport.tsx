@@ -141,6 +141,22 @@ export const exportHtmlToPdf = async (
     }
   }
 
+  // Register closing wrapper (final content + doctor signature) as a unified forbidden zone
+  // to strictly prevent the doctor signature from ever landing alone on a new page.
+  const closingWrappers = Array.from(element.querySelectorAll('.a4-closing-wrapper')) as HTMLElement[];
+  for (const block of closingWrappers) {
+    const rect = block.getBoundingClientRect();
+    const top = rect.top - rootTop;
+    const bottom = rect.bottom - rootTop;
+    if (bottom > top + 10) {
+      rawIntervals.push({
+        top: Math.max(0, top - 8),
+        bottom: bottom + 4,
+        description: 'Closing content + doctor signature wrapper',
+      });
+    }
+  }
+
   // Check if content exceeds single page (~1123px at 96 DPI / 297mm)
   // If multi-page, hide the inline DOM footer during capture so we can place
   // the repeating footer dynamically at the bottom of every page.
@@ -272,17 +288,19 @@ export const exportHtmlToPdf = async (
     const targetCutY = currentY + availableHeightPx;
     let maxAllowedCutY = targetCutY;
 
-    // If targetCutY lands inside a forbidden zone (e.g. within an advice block,
-    // immediately after an orphaned heading, or inside a table row/lab card),
-    // adjust maxAllowedCutY to start BEFORE that zone
+    // If targetCutY lands inside any forbidden zone (e.g. closing wrapper with advice + signature,
+    // immediately after an orphaned heading, or inside a table row/item),
+    // adjust maxAllowedCutY to start BEFORE the earliest matching forbidden zone.
+    let earliestForbiddenTop = targetCutY;
     for (const z of forbiddenZones) {
       if (targetCutY >= z.top && targetCutY < z.bottom) {
-        // Only pull back if doing so leaves a reasonable slice (at least 20mm of content)
-        if (z.top > currentY + Math.round(20 * pxPerMm)) {
-          maxAllowedCutY = z.top;
+        if (z.top < earliestForbiddenTop) {
+          earliestForbiddenTop = z.top;
         }
-        break;
       }
+    }
+    if (earliestForbiddenTop < targetCutY && earliestForbiddenTop > currentY + Math.round(20 * pxPerMm)) {
+      maxAllowedCutY = earliestForbiddenTop;
     }
 
     // Search upwards from maxAllowedCutY looking for a clean white gap between sections/rows

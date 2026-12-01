@@ -165,6 +165,32 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
     .map((id) => BILINGUAL_ADVICE_PRESETS.find((p) => p.id === id))
     .filter(Boolean);
 
+  // Clean doctor physical signature & credentials block with orphan prevention
+  const renderDoctorSignature = () => (
+    <div
+      className="pt-2 pb-1 a4-signature-block"
+      style={{ breakInside: 'avoid', pageBreakInside: 'avoid', breakBefore: 'avoid', pageBreakBefore: 'avoid' }}
+    >
+      <div className="flex justify-end">
+        <div className="w-56 text-right">
+          <div className="h-5"></div>
+          <div className="border-t border-slate-400 w-48 ml-auto mb-2"></div>
+          <div className="text-[11px] font-bold text-[#1e293b] leading-tight">
+            {docName}
+          </div>
+          <div className="text-[9px] text-[#64748b] leading-tight pt-0.5">
+            {doctorHeader.qualifications || 'MBBS, MD'}
+          </div>
+          {hasRegNo && (
+            <div className="text-[8.5px] text-[#013c44] font-medium leading-tight pt-0.5">
+              Reg. No: {doctorHeader.registrationNumber}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       className="a4-document-root bg-white text-[#1e293b] text-left mx-auto select-text shadow-sm flex flex-col justify-between"
@@ -716,15 +742,22 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     return (
                       <div
                         key={d}
-                        className="rounded-md border border-[#d1f0f4] bg-[#f1fbfd]/50 p-2 flex flex-col h-auto a4-avoid-break-inside a4-lab-card"
-                        style={{ height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                        className="rounded-md border border-[#d1f0f4] bg-[#f1fbfd]/50 p-2 flex flex-col h-auto a4-lab-card"
+                        style={{ height: 'auto', minHeight: 'auto' }}
                       >
-                        <div className="font-bold text-[#013c44] uppercase text-[8.5px] border-b border-[#d1f0f4] pb-1 mb-1 tracking-wider truncate">
+                        <div
+                          className="font-bold text-[#013c44] uppercase text-[8.5px] border-b border-[#d1f0f4] pb-1 mb-1 tracking-wider truncate a4-section-heading"
+                          style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                        >
                           {d}
                         </div>
                         <div className="space-y-1 flex-1 h-auto" style={{ height: 'auto' }}>
                           {tests.map((t) => (
-                            <div key={t.id} className="text-[#1e293b] flex items-start gap-1 leading-snug">
+                            <div
+                              key={t.id}
+                              className="text-[#1e293b] flex items-start gap-1 leading-snug a4-avoid-break-inside"
+                              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                            >
                               <span className="text-[#4ba09f] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
                               <span className="break-words font-medium">{t.testName}</span>
                             </div>
@@ -739,86 +772,105 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
 
             {clinical.remarks?.placement === 'after_labs' && renderRemarksBlock()}
 
-            {/* Advice & Follow-Up */}
-            {(selectedGeneralAdvice.length > 0 ||
-              selectedRedFlags.length > 0 ||
-              advice.customAdvice ||
-              advice.customRedFlags ||
-              advice.followUp) && (
-              <div className="space-y-1 a4-advice-block">
-                <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
-                  ADVICE & FOLLOW-UP INSTRUCTIONS
-                </div>
-                <div className="space-y-1 pt-0.5 text-[9px]">
-                  {/* General Advice */}
-                  {selectedGeneralAdvice.map((item) => (
-                    <div key={item!.id} className="leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <div className="text-[#1e293b] flex items-start gap-1.5">
+            {/* ========================================================
+                CLOSING SECTION: ADVICE / FOLLOW-UP / REMARKS + SIGNATURE
+                Unified closing wrapper to strictly prevent orphan signatures
+                ======================================================== */}
+            <div
+              className="mt-4 pt-1 a4-closing-wrapper a4-avoid-break-inside space-y-3"
+              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            >
+              {(selectedGeneralAdvice.length > 0 ||
+                selectedRedFlags.length > 0 ||
+                advice.customAdvice ||
+                advice.customRedFlags ||
+                advice.followUp) ? (
+                <div className="space-y-1 a4-advice-block">
+                  <div className="text-[9.5px] font-bold text-[#013c44] tracking-wider uppercase border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
+                    ADVICE & FOLLOW-UP INSTRUCTIONS
+                  </div>
+                  <div className="space-y-1 pt-0.5 text-[9px]">
+                    {/* General Advice */}
+                    {selectedGeneralAdvice.map((item) => (
+                      <div key={item!.id} className="leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                        <div className="text-[#1e293b] flex items-start gap-1.5">
+                          <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                          <div className="flex-1 min-w-0">
+                            <div>{item!.english}</div>
+                            {isBilingual && item!.hindi && (
+                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                                {item!.hindi}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Red Flags */}
+                    {selectedRedFlags.map((item) => (
+                      <div key={item!.id} className="leading-snug">
+                        <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
+                          <div className="flex-1 min-w-0">
+                            <div>{item!.english}</div>
+                            {isBilingual && item!.hindi && (
+                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                                {item!.hindi}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Custom Advice */}
+                    {advice.customAdvice && (
+                      <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                         <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
-                        <div className="flex-1 min-w-0">
-                          <div>{item!.english}</div>
-                          {isBilingual && item!.hindi && (
-                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
-                              {item!.hindi}
-                            </div>
-                          )}
-                        </div>
+                        <div className="flex-1 min-w-0">{advice.customAdvice}</div>
                       </div>
-                    </div>
-                  ))}
+                    )}
 
-                  {/* Red Flags */}
-                  {selectedRedFlags.map((item) => (
-                    <div key={item!.id} className="leading-snug">
-                      <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
+                    {/* Custom Red Flags */}
+                    {advice.customRedFlags && (
+                      <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                        <div className="flex-1 min-w-0">
-                          <div>{item!.english}</div>
-                          {isBilingual && item!.hindi && (
-                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
-                              {item!.hindi}
-                            </div>
-                          )}
-                        </div>
+                        <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
                       </div>
-                    </div>
-                  ))}
+                    )}
 
-                  {/* Custom Advice */}
-                  {advice.customAdvice && (
-                    <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
-                      <div className="flex-1 min-w-0">{advice.customAdvice}</div>
-                    </div>
-                  )}
-
-                  {/* Custom Red Flags */}
-                  {advice.customRedFlags && (
-                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug a4-avoid-break-inside" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                      <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
-                    </div>
-                  )}
-
-                  {/* Follow-up Note */}
-                  {advice.followUp && (
-                    <div
-                      className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1 a4-avoid-break-inside a4-review-callout"
-                      style={{ height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                    >
-                      <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
-                        Review / Follow-Up:
-                      </span>
-                      <span className="font-semibold text-[#1e293b] whitespace-nowrap">
-                        {advice.followUp}
-                      </span>
-                    </div>
-                  )}
+                    {/* Follow-up Note */}
+                    {advice.followUp && (
+                      <div
+                        className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1 a4-avoid-break-inside a4-review-callout"
+                        style={{ height: 'auto', minHeight: 'auto', breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                      >
+                        <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
+                          Review / Follow-Up:
+                        </span>
+                        <span className="font-semibold text-[#1e293b] whitespace-nowrap">
+                          {advice.followUp}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5">
+                  <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
+                    Review / Follow-Up:
+                  </span>
+                  <span className="font-medium text-[#1e293b]">
+                    Review SOS if symptoms persist or worsen
+                  </span>
+                </div>
+              )}
 
-            {clinical.remarks?.placement === 'after_advice' && renderRemarksBlock()}
+              {clinical.remarks?.placement === 'after_advice' && renderRemarksBlock()}
+
+              {renderDoctorSignature()}
+            </div>
           </div>
         )}
 
@@ -915,78 +967,97 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               </div>
             </div>
 
-            {/* Advice & Warning Signs */}
-            {(selectedGeneralAdvice.length > 0 ||
-              selectedRedFlags.length > 0 ||
-              advice.customAdvice ||
-              advice.followUp) && (
-              <div className="space-y-1 a4-advice-block">
-                <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
-                  Instructions & Emergency Precautions
-                </div>
-                <div className="space-y-1 pt-0.5 text-[9px]">
-                  {selectedGeneralAdvice.map((item) => (
-                    <div key={item!.id} className="leading-snug">
-                      <div className="text-[#1e293b] flex items-start gap-1.5">
+            {/* ========================================================
+                CLOSING SECTION: PATIENT ADVICE & SIGNATURE
+                Unified closing wrapper to strictly prevent orphan signatures
+                ======================================================== */}
+            <div
+              className="mt-4 pt-1 a4-closing-wrapper a4-avoid-break-inside space-y-3"
+              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            >
+              {(selectedGeneralAdvice.length > 0 ||
+                selectedRedFlags.length > 0 ||
+                advice.customAdvice ||
+                advice.followUp) ? (
+                <div className="space-y-1 a4-advice-block">
+                  <div className="text-[9.5px] font-bold text-[#013c44] uppercase tracking-wider border-b border-[#013c44]/20 pb-0.5 a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
+                    Instructions & Emergency Precautions
+                  </div>
+                  <div className="space-y-1 pt-0.5 text-[9px]">
+                    {selectedGeneralAdvice.map((item) => (
+                      <div key={item!.id} className="leading-snug">
+                        <div className="text-[#1e293b] flex items-start gap-1.5">
+                          <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                          <div className="flex-1 min-w-0">
+                            <div>{item!.english}</div>
+                            {isBilingual && item!.hindi && (
+                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                                {item!.hindi}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {selectedRedFlags.map((item) => (
+                      <div key={item!.id} className="leading-snug">
+                        <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
+                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
+                          <div className="flex-1 min-w-0">
+                            <div>{item!.english}</div>
+                            {isBilingual && item!.hindi && (
+                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                                {item!.hindi}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {advice.customAdvice && (
+                      <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug">
                         <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
-                        <div className="flex-1 min-w-0">
-                          <div>{item!.english}</div>
-                          {isBilingual && item!.hindi && (
-                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
-                              {item!.hindi}
-                            </div>
-                          )}
-                        </div>
+                        <div className="flex-1 min-w-0">{advice.customAdvice}</div>
                       </div>
-                    </div>
-                  ))}
+                    )}
 
-                  {selectedRedFlags.map((item) => (
-                    <div key={item!.id} className="leading-snug">
-                      <div className="text-[#013c44] font-semibold flex items-start gap-1.5">
+                    {advice.customRedFlags && (
+                      <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug">
                         <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                        <div className="flex-1 min-w-0">
-                          <div>{item!.english}</div>
-                          {isBilingual && item!.hindi && (
-                            <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
-                              {item!.hindi}
-                            </div>
-                          )}
-                        </div>
+                        <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
                       </div>
-                    </div>
-                  ))}
+                    )}
 
-                  {advice.customAdvice && (
-                    <div className="text-[#1e293b] flex items-start gap-1.5 leading-snug">
-                      <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
-                      <div className="flex-1 min-w-0">{advice.customAdvice}</div>
-                    </div>
-                  )}
-
-                  {advice.customRedFlags && (
-                    <div className="text-[#013c44] font-semibold flex items-start gap-1.5 leading-snug">
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
-                      <div className="flex-1 min-w-0">{advice.customRedFlags}</div>
-                    </div>
-                  )}
-
-                  {advice.followUp && (
-                    <div
-                      className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1"
-                      style={{ height: 'auto', minHeight: 'auto' }}
-                    >
-                      <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
-                        Review / Follow-Up:
-                      </span>
-                      <span className="font-semibold text-[#1e293b] whitespace-nowrap">
-                        {advice.followUp}
-                      </span>
-                    </div>
-                  )}
+                    {advice.followUp && (
+                      <div
+                        className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5 mt-1"
+                        style={{ height: 'auto', minHeight: 'auto' }}
+                      >
+                        <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
+                          Review / Follow-Up:
+                        </span>
+                        <span className="font-semibold text-[#1e293b] whitespace-nowrap">
+                          {advice.followUp}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="p-1.5 rounded border border-[#d1f0f4] bg-[#f1fbfd]/70 text-[9px] flex items-center gap-1.5">
+                  <span className="font-bold text-[#013c44] uppercase tracking-wider text-[8px] whitespace-nowrap shrink-0">
+                    Review / Follow-Up:
+                  </span>
+                  <span className="font-medium text-[#1e293b]">
+                    Review SOS if symptoms persist or worsen
+                  </span>
+                </div>
+              )}
+
+              {renderDoctorSignature()}
+            </div>
           </div>
         )}
 
@@ -1016,13 +1087,20 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                 if (tests.length === 0) return null;
 
                 return (
-                  <div key={dept} className="border border-slate-200 rounded-md overflow-hidden a4-avoid-break-inside a4-lab-card" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                    <div className="bg-[#f1fbfd] px-2.5 py-1 font-bold text-[#013c44] text-[9px] border-b border-[#d1f0f4] uppercase tracking-wider">
+                  <div key={dept} className="border border-slate-200 rounded-md overflow-hidden a4-lab-card">
+                    <div
+                      className="bg-[#f1fbfd] px-2.5 py-1 font-bold text-[#013c44] text-[9px] border-b border-[#d1f0f4] uppercase tracking-wider a4-section-heading"
+                      style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                    >
                       {dept} Department
                     </div>
                     <div className="p-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[9px]">
                       {tests.map((t) => (
-                        <div key={t.id} className="flex items-center gap-1.5 text-[#1e293b]">
+                        <div
+                          key={t.id}
+                          className="flex items-center gap-1.5 text-[#1e293b] a4-avoid-break-inside"
+                          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                        >
                           <span className="text-[#4ba09f] font-bold">•</span>
                           <span className="font-medium">{t.testName}</span>
                         </div>
@@ -1033,13 +1111,20 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               })}
 
               {customOrders.length > 0 && (
-                <div className="border border-slate-200 rounded-md overflow-hidden">
-                  <div className="bg-[#f1fbfd] px-2.5 py-1 font-bold text-[#013c44] text-[9px] border-b border-[#d1f0f4] uppercase tracking-wider">
+                <div className="border border-slate-200 rounded-md overflow-hidden a4-lab-card">
+                  <div
+                    className="bg-[#f1fbfd] px-2.5 py-1 font-bold text-[#013c44] text-[9px] border-b border-[#d1f0f4] uppercase tracking-wider a4-section-heading"
+                    style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                  >
                     Additional / Other Investigations
                   </div>
                   <div className="p-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[9px]">
                     {customOrders.map((t) => (
-                      <div key={t.id} className="flex items-center gap-1.5 text-[#1e293b]">
+                      <div
+                        key={t.id}
+                        className="flex items-center gap-1.5 text-[#1e293b] a4-avoid-break-inside"
+                        style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                      >
                         <span className="text-[#4ba09f] font-bold">•</span>
                         <span className="font-medium">{t.testName}</span>
                       </div>
@@ -1049,61 +1134,54 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
               )}
             </div>
 
-            {/* Dynamic Test-Specific Patient Pre-Requisites */}
-            {activePrereqs.length > 0 && (
-              <div
-                className="p-2 rounded-lg border border-[#d1f0f4] space-y-1 a4-avoid-break-inside"
-                style={{ backgroundColor: '#f1fbfd', breakInside: 'avoid', pageBreakInside: 'avoid' }}
-              >
-                <div className="text-[9px] font-bold text-[#013c44] uppercase tracking-wider a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
-                  Special Patient Preparation & Sample Collection Instructions:
-                </div>
-                <div className="space-y-1 text-[8.5px]">
-                  {activePrereqs.map((prereq, idx) => (
-                    <div key={idx} className="leading-snug">
-                      <div className="text-[#1e293b] flex items-start gap-1.5">
-                        <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
-                        <div className="flex-1 min-w-0">
-                          <div className="font-semibold">{prereq.english}</div>
-                          {isBilingual && (
-                            <div className="text-[#013c44] text-[8px] font-devanagari pt-0.5 leading-normal">
-                              {prereq.hindi}
-                            </div>
-                          )}
+            {/* ========================================================
+                CLOSING SECTION: LAB PREPARATION + SIGNATURE
+                Unified closing wrapper to strictly prevent orphan signatures
+                ======================================================== */}
+            <div
+              className="mt-4 pt-1 a4-closing-wrapper a4-avoid-break-inside space-y-3"
+              style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            >
+              {activePrereqs.length > 0 ? (
+                <div
+                  className="p-2 rounded-lg border border-[#d1f0f4] space-y-1"
+                  style={{ backgroundColor: '#f1fbfd' }}
+                >
+                  <div className="text-[9px] font-bold text-[#013c44] uppercase tracking-wider a4-section-heading" style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}>
+                    Special Patient Preparation & Sample Collection Instructions:
+                  </div>
+                  <div className="space-y-1 text-[8.5px]">
+                    {activePrereqs.map((prereq, idx) => (
+                      <div key={idx} className="leading-snug">
+                        <div className="text-[#1e293b] flex items-start gap-1.5">
+                          <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-semibold">{prereq.english}</div>
+                            {isBilingual && (
+                              <div className="text-[#013c44] text-[8px] font-devanagari pt-0.5 leading-normal">
+                                {prereq.hindi}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="p-2 rounded-lg border border-[#d1f0f4] bg-[#f1fbfd]/60 text-[8.5px] text-[#013c44] flex items-center justify-between">
+                  <span className="font-bold uppercase tracking-wider text-[8px] text-[#64748b]">Sample Collection Note:</span>
+                  <span className="font-medium">Please present this requisition at the laboratory reception for sample collection</span>
+                </div>
+              )}
+
+              {renderDoctorSignature()}
+            </div>
           </div>
         )}
       </div>
 
-      {/* ========================================================
-          SIGNATURE & DOCTOR AUTHENTICATION SECTION
-          ======================================================== */}
-      <div className="mt-6 pt-3 pb-1 a4-avoid-break-inside a4-signature-block" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-        {/* Doctor Physical Signature */}
-        <div className="flex justify-end">
-          <div className="w-56 text-right">
-            <div className="h-6"></div>
-            <div className="border-t border-slate-400 w-48 ml-auto mb-2"></div>
-            <div className="text-[11px] font-bold text-[#1e293b] leading-tight">
-              {docName}
-            </div>
-            <div className="text-[9px] text-[#64748b] leading-tight pt-0.5">
-              {doctorHeader.qualifications || 'MBBS, MD'}
-            </div>
-            {hasRegNo && (
-              <div className="text-[8.5px] text-[#013c44] font-medium leading-tight pt-0.5">
-                Reg. No: {doctorHeader.registrationNumber}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+
 
       {/* ========================================================
           DOCUMENT FOOTER & METADATA

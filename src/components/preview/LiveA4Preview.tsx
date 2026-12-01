@@ -60,7 +60,24 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     }
   }, [hasLabs, activeTab]);
 
-  // Dynamically compute scale factor when zoomMode is 'fit'
+  const [docHeight, setDocHeight] = useState<number>(1123);
+
+  // Measure authentic document height to scale wrapper accurately
+  useEffect(() => {
+    const el = docRef.current;
+    if (!el) return;
+    const updateDocHeight = () => {
+      if (docRef.current) {
+        setDocHeight(docRef.current.offsetHeight || 1123);
+      }
+    };
+    updateDocHeight();
+    const observer = new ResizeObserver(updateDocHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeTab, clinical, medications, labOrders, advice, patient]);
+
+  // Dynamically compute scale factor when zoomMode is 'fit' and observe container resizing
   useEffect(() => {
     const updateScale = () => {
       if (!containerRef.current) return;
@@ -68,14 +85,19 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
         setScaleFactor(1);
       } else {
         const containerWidth = containerRef.current.clientWidth - 32; // padding
-        // 210mm in pixels at ~96 DPI is approx 794px
         const a4WidthPx = 794;
-        const calculated = Math.max(0.35, Math.min(0.95, containerWidth / a4WidthPx));
+        const calculated = Math.max(0.35, Math.min(1.0, containerWidth / a4WidthPx));
         setScaleFactor(calculated);
       }
     };
 
     updateScale();
+    const container = containerRef.current;
+    if (container) {
+      const observer = new ResizeObserver(updateScale);
+      observer.observe(container);
+      return () => observer.disconnect();
+    }
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
   }, [zoomMode]);
@@ -446,10 +468,10 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       >
         <div
           style={{
-            width: zoomMode === 'fit' ? `${794 * scaleFactor}px` : '794px',
-            overflow: 'visible',
-            display: 'flex',
-            justifyContent: 'center',
+            width: zoomMode === 'fit' ? `${Math.ceil(794 * scaleFactor)}px` : '794px',
+            height: zoomMode === 'fit' ? `${Math.ceil(docHeight * scaleFactor)}px` : 'auto',
+            position: 'relative',
+            flexShrink: 0,
           }}
         >
           <div
@@ -458,9 +480,11 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
               transform: `scale(${scaleFactor})`,
               transformOrigin: 'top left',
               transition: 'transform 0.15s ease-out',
-              marginBottom: zoomMode === 'fit' ? `${(1 - scaleFactor) * -297 * 3.779}px` : '0px',
+              position: zoomMode === 'fit' ? 'absolute' : 'relative',
+              top: 0,
+              left: 0,
             }}
-            className="shadow-xl rounded-sm transition-transform shrink-0"
+            className="shadow-xl rounded-sm transition-transform"
           >
             <div ref={docRef}>
               <A4DocumentTemplate
