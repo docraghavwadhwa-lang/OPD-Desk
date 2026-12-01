@@ -340,11 +340,22 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
 
         {/* Consultation Time */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <Clock className="w-3 h-3 text-[#4ba09f]" /> Time
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+              <Clock className="w-3 h-3 text-[#4ba09f]" /> Time
+            </label>
+            <button
+              type="button"
+              onClick={() => onChange({ ...patient, visitTime: getCurrentTime24() })}
+              className="text-[10px] text-[#013c44] font-semibold hover:underline bg-[#f1fbfd] px-1.5 py-0.5 rounded border border-[#d1f0f4]"
+              title="Set to current live time with seconds"
+            >
+              Live / Now
+            </button>
+          </div>
           <input
             type="time"
+            step="1"
             name="visitTime"
             value={patient.visitTime || ''}
             onChange={handleInputChange}

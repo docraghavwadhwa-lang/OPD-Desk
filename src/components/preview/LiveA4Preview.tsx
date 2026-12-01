@@ -22,7 +22,7 @@ import { LabOrderItem } from '../../types/labs';
 import { AdviceDetails } from '../../types';
 import { A4DocumentTemplate, A4DocType } from './A4DocumentTemplate';
 import { exportA4Document, exportA4DocumentToPng } from '../../utils/pdf/htmlPdfExport';
-import { formatDisplayTime } from '../../utils/age';
+import { formatDisplayTime, normalizeTime24WithSeconds } from '../../utils/age';
 import { savePatientToCache } from '../../utils/storage';
 
 interface LiveA4PreviewProps {
@@ -121,8 +121,9 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     setIsExporting(true);
     setExportSuccess(false);
     try {
-      if (patient.fullName && patient.phoneNumber) {
-        await savePatientToCache(patient);
+      const visitPatient = { ...patient, visitTime: normalizeTime24WithSeconds(patient.visitTime) };
+      if (visitPatient.fullName && visitPatient.phoneNumber) {
+        await savePatientToCache(visitPatient);
       }
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
@@ -133,7 +134,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       await exportA4Document({
         type: activeTab,
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -156,8 +157,9 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
     setIsSharing(true);
     setShareSuccess(false);
     try {
-      if (patient.fullName && patient.phoneNumber) {
-        await savePatientToCache(patient);
+      const visitPatient = { ...patient, visitTime: normalizeTime24WithSeconds(patient.visitTime) };
+      if (visitPatient.fullName && visitPatient.phoneNumber) {
+        await savePatientToCache(visitPatient);
       }
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
@@ -167,7 +169,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       const pdf = await exportA4Document({
         type: 'record',
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -267,8 +269,9 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
   const handleDownloadPng = async () => {
     setIsExportingPng(true);
     try {
-      if (patient.fullName && patient.phoneNumber) {
-        await savePatientToCache(patient);
+      const visitPatient = { ...patient, visitTime: normalizeTime24WithSeconds(patient.visitTime) };
+      if (visitPatient.fullName && visitPatient.phoneNumber) {
+        await savePatientToCache(visitPatient);
       }
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
@@ -278,7 +281,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
       const result = await exportA4DocumentToPng({
         type: activeTab,
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,

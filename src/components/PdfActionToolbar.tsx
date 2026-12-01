@@ -7,7 +7,7 @@ import { MedicationItem } from '../types/prescription';
 import { LabOrderItem } from '../types/labs';
 import { AdviceDetails } from '../types';
 import { exportA4Document } from '../utils/pdf/htmlPdfExport';
-import { formatDisplayTime } from '../utils/age';
+import { formatDisplayTime, normalizeTime24WithSeconds } from '../utils/age';
 import { savePatientToCache } from '../utils/storage';
 
 interface PdfActionToolbarProps {
@@ -33,20 +33,22 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
   const sanitizeName = (name: string) => (name || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
 
   const beforeDownload = async () => {
-    if (patient.fullName && patient.phoneNumber) {
-      await savePatientToCache(patient);
+    const visitPatient = { ...patient, visitTime: normalizeTime24WithSeconds(patient.visitTime) };
+    if (visitPatient.fullName && visitPatient.phoneNumber) {
+      await savePatientToCache(visitPatient);
     }
+    return visitPatient;
   };
 
   const handleDownloadVisitSheet = async () => {
     setLoadingPdf('visit_sheet');
     try {
-      await beforeDownload();
+      const visitPatient = await beforeDownload();
       const filename = `OPD_Visit_Sheet_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
       await exportA4Document({
         type: 'record',
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -61,12 +63,12 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
   const handleDownloadPrescription = async () => {
     setLoadingPdf('prescription');
     try {
-      await beforeDownload();
+      const visitPatient = await beforeDownload();
       const filename = `Prescription_Rx_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
       await exportA4Document({
         type: 'prescription',
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -82,12 +84,12 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     if (labOrders.length === 0) return;
     setLoadingPdf('labs');
     try {
-      await beforeDownload();
+      const visitPatient = await beforeDownload();
       const filename = `Lab_Orders_${sanitizeName(patient.fullName)}_${patient.visitDate}.pdf`;
       await exportA4Document({
         type: 'labs',
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -103,11 +105,11 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
     if (type === 'labs' && labOrders.length === 0) return;
     setLoadingPdf(`preview_${type}`);
     try {
-      await beforeDownload();
+      const visitPatient = await beforeDownload();
       const pdf = await exportA4Document({
         type,
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,
@@ -124,7 +126,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
   const handleShareDocument = async () => {
     setLoadingPdf('share');
     try {
-      await beforeDownload();
+      const visitPatient = await beforeDownload();
       const safeName = (patient.fullName || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
       const dateStr = patient.visitDate || new Date().toISOString().split('T')[0];
       const filename = `OPD_Visit_Sheet_${safeName}_${dateStr}.pdf`;
@@ -133,7 +135,7 @@ export const PdfActionToolbar: React.FC<PdfActionToolbarProps> = ({
       const pdf = await exportA4Document({
         type: 'record',
         doctorHeader,
-        patient,
+        patient: visitPatient,
         clinical,
         medications,
         labOrders,

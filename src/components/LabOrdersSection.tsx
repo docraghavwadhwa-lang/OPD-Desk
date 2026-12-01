@@ -18,12 +18,8 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
 }) => {
   const [activeDepartment, setActiveDepartment] = useState<LabDepartment>('Biochemistry');
   const [searchTerm, setSearchTerm] = useState('');
-  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({
-    'Blood Glucose': true,
-    'Renal Function Test (Routine)': true,
-    'Haematology': true,
-    'Serology & Rapid Immunoassays': true,
-  });
+  // All sub-categories collapsed (closed) by default
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
 
   // Custom order inputs
   const [customTestName, setCustomTestName] = useState('');
@@ -32,8 +28,23 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
   const isTestSelected = (testName: string) =>
     labOrders.some((order) => order.testName.toLowerCase() === testName.toLowerCase());
 
+  // Reset all sub-categories to collapsed when switching departments
+  const handleDepartmentChange = (dept: LabDepartment) => {
+    setActiveDepartment(dept);
+    setExpandedCategories({});
+  };
+
+  const isCategoryExpanded = (catName: string) => {
+    // Searching always opens matching categories so filtered tests are immediately visible.
+    if (searchTerm.trim().length > 0) return true;
+    return !!expandedCategories[catName];
+  };
+
   const toggleCategory = (catName: string) => {
-    setExpandedCategories((prev) => ({ ...prev, [catName]: !prev[catName] }));
+    setExpandedCategories((prev) => ({
+      ...prev,
+      [catName]: !isCategoryExpanded(catName),
+    }));
   };
 
   const handleAddCustom = (e: React.FormEvent) => {
@@ -91,7 +102,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
             <button
               key={dept}
               type="button"
-              onClick={() => setActiveDepartment(dept)}
+              onClick={() => handleDepartmentChange(dept)}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                 activeDepartment === dept
                   ? 'bg-[#013c44] text-white shadow-xs'
@@ -129,7 +140,7 @@ export const LabOrdersSection: React.FC<LabOrdersSectionProps> = ({
       {/* Categories & Test Grid */}
       <div className="space-y-3 max-h-80 overflow-y-auto pr-1 border border-slate-100 rounded-xl p-2 bg-slate-50/40">
         {filteredCategories?.map((cat) => {
-          const isExpanded = expandedCategories[cat.name] || searchTerm.length > 0;
+          const isExpanded = isCategoryExpanded(cat.name);
           const selectedInCat = cat.tests.filter((t) => isTestSelected(t)).length;
 
           return (

@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { DoctorHeader } from '../../types/doctor';
 import { PatientDetails } from '../../types/patient';
+import { formatDisplayTime } from '../age';
 
 export const A4_WIDTH = 210;
 export const A4_HEIGHT = 297;
@@ -94,10 +95,11 @@ export const drawHeader = (doc: jsPDF, header: DoctorHeader, documentTitle: stri
 
   // Right side: Consultation Time
   if (consultationTime) {
+    const displayTime = formatDisplayTime(consultationTime);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...COLOR_SLATE_600);
-    doc.text(`Consultation Time: ${consultationTime}`, rightX, startY + 9.5, { align: 'right' });
+    doc.text(`Consultation Time: ${displayTime}`, rightX, startY + 9.5, { align: 'right' });
   } else {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);

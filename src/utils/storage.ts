@@ -1,3 +1,4 @@
+import { normalizeTime24WithSeconds } from './age';
 import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from '../types/doctor';
 import { PatientDetails, PatientRecord } from '../types/patient';
 import { supabase, isSupabaseConfigured } from './supabase';
@@ -141,6 +142,7 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
 
     const record: PatientRecord = {
       ...patient,
+      visitTime: normalizeTime24WithSeconds(patient.visitTime),
       uhid: preservedUhid,
       id: patient.id || (existingIndex >= 0 ? patients[existingIndex].id : `pat_${Date.now()}`),
       lastVisitDate: patient.visitDate,

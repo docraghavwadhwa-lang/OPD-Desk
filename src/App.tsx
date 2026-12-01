@@ -282,6 +282,7 @@ export default function App() {
       edd: selected.edd || '',
       sedd: selected.sedd || '',
       visitDate: new Date().toISOString().split('T')[0],
+      visitTime: getCurrentTime24(),
       visitType: 'Follow-up',
     });
   };

@@ -78,39 +78,72 @@ export function calculateExactAge(
 }
 
 /**
- * Returns current local time in 24-hour format "HH:MM" for HTML <input type="time" />
+ * Returns current local time in 24-hour format "HH:MM:SS" including live seconds
  */
 export function getCurrentTime24(): string {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  const ss = String(now.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+/** Ensures stored and input-ready visit times use 24-hour HH:MM:SS format. */
+export function normalizeTime24WithSeconds(timeStr?: string): string {
+  if (!timeStr || !timeStr.trim()) return getCurrentTime24();
+  const value = timeStr.trim();
+  const ampm = value.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+  if (ampm) {
+    let hours = parseInt(ampm[1], 10) % 12;
+    if (ampm[4].toUpperCase() === 'PM') hours += 12;
+    return `${String(hours).padStart(2, '0')}:${ampm[2]}:${ampm[3] || '00'}`;
+  }
+  const match = value.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!match) return getCurrentTime24();
+  return `${String(parseInt(match[1], 10)).padStart(2, '0')}:${match[2]}:${match[3] || '00'}`;
 }
 
 /**
- * Formats a 24-hour or existing time string into a clean 12-hour format e.g. "02:24 PM"
+ * Formats a 24-hour or existing time string into a clean 12-hour format with seconds e.g. "02:57:45 PM"
  */
 export function formatDisplayTime(timeStr?: string): string {
   if (!timeStr || !timeStr.trim()) {
-    return new Date().toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
+    const now = new Date();
+    const hh = now.getHours();
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const ampm = hh >= 12 ? 'PM' : 'AM';
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    const hDisplay = String(h12).padStart(2, '0');
+    return `${hDisplay}:${mm}:${ss} ${ampm}`;
   }
 
   const trimmed = timeStr.trim();
-  if (/am|pm/i.test(trimmed)) return trimmed;
+  // If it already has AM/PM e.g. "02:57:45 PM" or "02:57 PM"
+  const ampmMatch = trimmed.match(/^(.*?)\s*(am|pm)$/i);
+  if (ampmMatch) {
+    const rawTime = ampmMatch[1].trim();
+    const ampm = ampmMatch[2].toUpperCase();
+    const parts = rawTime.split(':');
+    let h = parseInt(parts[0], 10);
+    if (isNaN(h)) return trimmed;
+    const m = parts[1] ? parts[1].padStart(2, '0') : '00';
+    const s = parts[2] ? parts[2].padStart(2, '0') : '00';
+    const hDisplay = String(h).padStart(2, '0');
+    return `${hDisplay}:${m}:${s} ${ampm}`;
+  }
 
-  const [hStr, mStr] = trimmed.split(':');
-  let h = parseInt(hStr, 10);
+  // Parse HH:MM or HH:MM:SS
+  const parts = trimmed.split(':');
+  let h = parseInt(parts[0], 10);
   if (isNaN(h)) return trimmed;
-  const m = mStr ? mStr.slice(0, 2) : '00';
+  const m = parts[1] ? parts[1].slice(0, 2).padStart(2, '0') : '00';
+  const s = parts[2] ? parts[2].slice(0, 2).padStart(2, '0') : '00';
   const ampm = h >= 12 ? 'PM' : 'AM';
   h = h % 12;
   if (h === 0) h = 12;
   const hDisplay = String(h).padStart(2, '0');
-  return `${hDisplay}:${m} ${ampm}`;
+  return `${hDisplay}:${m}:${s} ${ampm}`;
 }
 
 /**
