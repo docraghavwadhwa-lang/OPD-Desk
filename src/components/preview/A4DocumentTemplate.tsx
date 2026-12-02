@@ -102,6 +102,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
     }
     text = text.replace(/^(history of|h\/o|known)\s+/i, '');
     if (!text) return '';
+    text = text.replace(/\s+/g, ' ');
     return text.charAt(0).toLowerCase() + text.slice(1);
   };
 
@@ -489,12 +490,12 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   {positiveHistoryList.length > 0 && (
                     <div className="space-y-0.5">
                       {positiveHistoryList.map((item, idx) => (
-                        <div key={`pos-${idx}`} className="flex items-start gap-1 leading-snug">
+                        <div key={`pos-${idx}`} className="flex items-start gap-1 leading-snug w-full">
                           <span className="text-[#4ba09f] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
-                          <span>
+                          <div className="flex-1 min-w-0">
                             <span className="font-semibold text-[#013c44]">History of </span>
-                            <span>{item}</span>
-                          </span>
+                            <span className="text-[#1e293b]">{item}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -502,12 +503,12 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                   {negativeHistoryList.length > 0 && (
                     <div className="space-y-0.5">
                       {negativeHistoryList.map((item, idx) => (
-                        <div key={`neg-${idx}`} className="flex items-start gap-1 leading-snug">
+                        <div key={`neg-${idx}`} className="flex items-start gap-1 leading-snug w-full">
                           <span className="text-[#64748b] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
-                          <span>
+                          <div className="flex-1 min-w-0">
                             <span className="font-semibold text-[#64748b]">No history of </span>
-                            <span>{item}</span>
-                          </span>
+                            <span className="text-[#1e293b]">{item}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -759,7 +760,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                               style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
                             >
                               <span className="text-[#4ba09f] font-bold leading-none mt-0.5 shrink-0 select-none">•</span>
-                              <span className="break-words font-medium">{t.testName}</span>
+                              <span className="flex-1 min-w-0 break-words font-medium">{t.testName}</span>
                             </div>
                           ))}
                         </div>
