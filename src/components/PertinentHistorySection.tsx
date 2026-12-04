@@ -39,10 +39,10 @@ export const PertinentHistorySection: React.FC<PertinentHistorySectionProps> = (
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold border border-[#e0e7ff]">
             4
           </div>
           <div>
@@ -70,7 +70,7 @@ export const PertinentHistorySection: React.FC<PertinentHistorySectionProps> = (
                 key={item}
                 className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all ${
                   currentStatus === 'yes'
-                    ? 'bg-[#f1fbfd] border-[#4ba09f]/60 text-[#013c44]'
+                    ? 'bg-[#eef2ff] border-[#818cf8]/60 text-[#3730a3]'
                     : currentStatus === 'no'
                     ? 'bg-slate-100/80 border-slate-300 text-slate-700'
                     : 'bg-slate-50/60 border-slate-200 text-slate-700'
@@ -87,8 +87,8 @@ export const PertinentHistorySection: React.FC<PertinentHistorySectionProps> = (
                     onClick={() => onTogglePertinent(item, currentStatus === 'yes' ? 'unspecified' : 'yes')}
                     className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
                       currentStatus === 'yes'
-                        ? 'bg-[#013c44] text-white shadow-xs'
-                        : 'bg-white text-slate-600 hover:bg-[#f1fbfd] border border-slate-200'
+                        ? 'bg-[#3730a3] text-white shadow-xs'
+                        : 'bg-white text-slate-600 hover:bg-[#eef2ff] border border-slate-200'
                     }`}
                   >
                     + Yes
@@ -133,13 +133,13 @@ export const PertinentHistorySection: React.FC<PertinentHistorySectionProps> = (
           value={customInput}
           onChange={(e) => setCustomInput(e.target.value)}
           placeholder="Others, please specify custom pertinent history item..."
-          className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#013c44] bg-white"
+          className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#3730a3] bg-white"
         />
         <button
           type="submit"
-          className="px-3 py-1.5 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg flex items-center gap-1 transition-colors shadow-xs"
+          className="px-3 py-1.5 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg flex items-center gap-1 transition-colors shadow-xs"
         >
-          <Plus className="w-3.5 h-3.5 text-[#4ba09f]" />
+          <Plus className="w-3.5 h-3.5 text-[#818cf8]" />
           <span>Add Custom</span>
         </button>
       </form>

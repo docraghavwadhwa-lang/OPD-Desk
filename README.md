@@ -1,4 +1,4 @@
-# OPD-Desk 🩺
+# OPD Desk 🩺
 
 **OPD-Desk** is a complete, high-efficiency OPD clinical workflow and electronic prescription web application engineered to replace repetitive handwriting. Designed specifically for Indian clinical practice and strictly compliant with **NMC / IMC Regulations** and **Drugs and Cosmetics Rules Rule 65(10)**.
 
@@ -70,6 +70,44 @@ npm run dev
 npm run build
 npm run preview
 ```
+
+---
+
+## 🔐 Doctor Accounts, Analytics & Admin (Calm Indigo redesign)
+
+OPD Desk now has doctor sign-in (email + password or **Continue with Google**), a **Patient Analytics** page and an **Admin · Business overview** for `niramayacare01@gmail.com`.
+
+1. In Supabase > SQL Editor run `supabase/schema.sql` (if not done) and then **`supabase/accounts_schema.sql`**.
+2. Supabase > Authentication > Providers: enable **Email** and **Google** (add your Google OAuth client ID/secret).
+3. Supabase > Authentication > URL Configuration: set Site URL to your Vercel URL and add these Redirect URLs:
+   - `https://<your-domain>/**`
+   - `com.opddesk.app://auth-callback` (for the mobile app)
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel (and `.env` locally).
+5. Sign up once with `niramayacare01@gmail.com`: that account automatically becomes the admin.
+
+Privacy: analytics rows store only UHID, age, sex, diagnoses, medicine names and lab departments, never patient names, phone numbers or addresses. Each doctor sees only their own data; the admin sees only counts per doctor.
+
+## 📱 Android & iOS app (Capacitor)
+
+```bash
+npm install
+npx cap add android      # once
+npx cap add ios          # once, macOS only
+npm run cap:android      # build web, sync, open Android Studio
+npm run cap:ios          # build web, sync, open Xcode
+```
+
+For Google sign-in in the app, register the deep link `com.opddesk.app` :
+- **Android** `android/app/src/main/AndroidManifest.xml`, inside the main `<activity>`:
+  ```xml
+  <intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="com.opddesk.app" />
+  </intent-filter>
+  ```
+- **iOS** `ios/App/App/Info.plist`: add a URL Type with URL Scheme `com.opddesk.app`.
 
 ---
 

@@ -70,10 +70,10 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold text-xs border border-[#e0e7ff]">
             9
           </div>
           <div>
@@ -87,7 +87,7 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
         </div>
 
         {remarks.content.trim() && (
-          <span className="text-[10px] font-bold text-[#013c44] bg-[#f1fbfd] border border-[#d1f0f4] px-2.5 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-[#3730a3] bg-[#eef2ff] border border-[#e0e7ff] px-2.5 py-0.5 rounded-full">
             Active on PDF
           </span>
         )}
@@ -97,7 +97,7 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
         {/* Section Heading Input */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <Tag className="w-3 h-3 text-[#4ba09f]" />
+            <Tag className="w-3 h-3 text-[#818cf8]" />
             <span>Section Heading on PDF</span>
           </label>
           <input
@@ -105,7 +105,7 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
             value={remarks.title || ''}
             onChange={handleTitleChange}
             placeholder="e.g. Doctor's Remarks, Clinical Notes, Operative Notes, Prognosis"
-            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-semibold text-[#013c44] bg-white"
+            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-semibold text-[#3730a3] bg-white"
           />
         </div>
 
@@ -113,16 +113,16 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <Compass className="w-3 h-3 text-[#4ba09f]" />
+              <Compass className="w-3 h-3 text-[#818cf8]" />
               <span>Placement on OPD Card / PDF</span>
             </span>
-            <span className="text-[10px] text-[#4ba09f] font-medium">Reorder</span>
+            <span className="text-[10px] text-[#818cf8] font-medium">Reorder</span>
           </label>
           <div className="flex items-center gap-1.5">
             <select
               value={currentPlacement}
               onChange={handlePlacementChange}
-              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+              className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white text-slate-900"
             >
               {PLACEMENT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -157,7 +157,7 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
       {/* Remarks Content Textarea */}
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-          <FileEdit className="w-3 h-3 text-[#4ba09f]" />
+          <FileEdit className="w-3 h-3 text-[#818cf8]" />
           <span>Statement / Note Content</span>
         </label>
         <textarea
@@ -165,7 +165,7 @@ export const RemarksSection: React.FC<RemarksSectionProps> = ({
           value={remarks.content || ''}
           onChange={handleContentChange}
           placeholder="Write clinical statement, special patient counseling, procedure notes, or instructions to be printed under this section..."
-          className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-normal leading-relaxed bg-white text-slate-900 placeholder:text-slate-400"
+          className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-normal leading-relaxed bg-white text-slate-900 placeholder:text-slate-400"
         />
         <div className="flex justify-between items-center mt-1 text-[10px] text-slate-400">
           <span>Leave empty to omit this section from the printed card</span>

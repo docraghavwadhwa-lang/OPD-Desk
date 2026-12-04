@@ -2,6 +2,7 @@ import { normalizeTime24WithSeconds } from './age';
 import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from '../types/doctor';
 import { PatientDetails, PatientRecord } from '../types/patient';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { recordVisit } from './visits';
 
 const DOCTOR_HEADER_KEY = 'opd_doctor_header';
 const PATIENTS_KEY = 'opd_patients_cache';
@@ -156,6 +157,9 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
     }
 
     localStorage.setItem(PATIENTS_KEY, JSON.stringify(patients.slice(0, 100)));
+
+    // Anonymised analytics row for the signed-in doctor (no name/phone/address)
+    recordVisit(record);
 
     if (isSupabaseConfigured && supabase) {
       await supabase.from('patients').upsert({

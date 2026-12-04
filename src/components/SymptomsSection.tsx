@@ -37,10 +37,10 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
   ).filter((sugg) => !isSelected(sugg));
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold border border-[#e0e7ff]">
             2
           </div>
           <div>
@@ -54,7 +54,7 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
         </div>
 
         {selectedComplaints.length > 0 && (
-          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f1fbfd] text-[#013c44] border border-[#d1f0f4]">
+          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#eef2ff] text-[#3730a3] border border-[#e0e7ff]">
             {selectedComplaints.length} selected
           </span>
         )}
@@ -71,11 +71,11 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
               onClick={() => onToggleComplaint(item.name)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
                 active
-                  ? 'bg-[#013c44] text-white shadow-xs'
+                  ? 'bg-[#3730a3] text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              {active && <Check className="w-3.5 h-3.5 text-[#4ba09f]" />}
+              {active && <Check className="w-3.5 h-3.5 text-[#818cf8]" />}
               <span>{item.name}</span>
             </button>
           );
@@ -85,8 +85,8 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
       {/* Dynamic Associated Suggestions Triggered by Selection */}
       {dynamicSuggestions.length > 0 && (
         <div className="pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#013c44] mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#4ba09f]" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#3730a3] mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#818cf8]" />
             <span>Associated Clinical Red Flags & Related Symptoms:</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -95,9 +95,9 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
                 key={sugg}
                 type="button"
                 onClick={() => onToggleComplaint(sugg)}
-                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#f1fbfd] hover:bg-[#e0f6fa] text-[#013c44] border border-[#d1f0f4] transition-colors flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#eef2ff] hover:bg-[#e0e7ff] text-[#3730a3] border border-[#e0e7ff] transition-colors flex items-center gap-1"
               >
-                <Plus className="w-3 h-3 text-[#4ba09f]" />
+                <Plus className="w-3 h-3 text-[#818cf8]" />
                 <span>{sugg}</span>
               </button>
             ))}
@@ -113,13 +113,13 @@ export const SymptomsSection: React.FC<SymptomsSectionProps> = ({
           value={customInput}
           onChange={(e) => setCustomInput(e.target.value)}
           placeholder="Type any other chief complaint and press Enter..."
-          className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#013c44] bg-white"
+          className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#3730a3] bg-white"
         />
         <button
           type="submit"
-          className="px-3 py-1.5 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg flex items-center gap-1 transition-colors shadow-xs"
+          className="px-3 py-1.5 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg flex items-center gap-1 transition-colors shadow-xs"
         >
-          <Plus className="w-3.5 h-3.5 text-[#4ba09f]" />
+          <Plus className="w-3.5 h-3.5 text-[#818cf8]" />
           <span>Add Custom</span>
         </button>
       </form>

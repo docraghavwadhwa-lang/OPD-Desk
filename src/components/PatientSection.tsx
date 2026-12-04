@@ -132,11 +132,11 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
   })();
 
   return (
-    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-4">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-4">
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold text-xs border border-[#e0e7ff]">
             1
           </div>
           <div>
@@ -151,9 +151,9 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
 
         <div className="flex items-center gap-3">
           {/* UHID Pill */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f1fbfd] border border-[#d1f0f4] text-[#013c44]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#eef2ff] border border-[#e0e7ff] text-[#3730a3]">
             <Hash className="w-3.5 h-3.5 opacity-70" />
-            <span className="text-[11px] font-mono font-bold tracking-wide">
+            <span className="text-[11px] font-mono font-bold tracking-wide whitespace-nowrap">
               {patient.uhid || 'UHID-2026-0001'}
             </span>
           </div>
@@ -165,7 +165,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             title="Reset patient form and generate new UHID"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>New Patient</span>
+            <span className="whitespace-nowrap">New Patient</span>
           </button>
         </div>
       </div>
@@ -178,15 +178,15 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
       )}
 
       {/* Grid Inputs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 xl:grid-cols-3 2xl:grid-cols-6 gap-3">
         {/* Phone Number with lookup */}
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <Phone className="w-3 h-3 text-[#4ba09f]" /> Phone Number (Auto-Lookup)
+              <Phone className="w-3 h-3 text-[#818cf8]" /> Phone Number (Auto-Lookup)
             </span>
             {isSearchingPhone && (
-              <span className="text-[10px] text-[#013c44] flex items-center gap-1">
+              <span className="text-[10px] text-[#3730a3] flex items-center gap-1">
                 <Search className="w-3 h-3 animate-spin" /> Looking up...
               </span>
             )}
@@ -198,14 +198,14 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             onBlur={handlePhoneBlur}
             placeholder="e.g. 9876543210"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-mono bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-mono bg-white"
           />
         </div>
 
         {/* Full Name */}
         <div className="md:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <User className="w-3 h-3 text-[#4ba09f]" /> Patient Full Name *
+            <User className="w-3 h-3 text-[#818cf8]" /> Patient Full Name *
           </label>
           <input
             type="text"
@@ -214,7 +214,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             placeholder="e.g. Rajesh Kumar"
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white"
           />
         </div>
 
@@ -235,7 +235,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               });
             }}
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white font-medium"
           >
             <option value="">Select</option>
             <option value="Male">Male</option>
@@ -253,7 +253,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             name="visitType"
             value={patient.visitType}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white font-medium"
           >
             <option value="New">New Visit</option>
             <option value="Follow-up">Follow-up</option>
@@ -264,13 +264,13 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         <div className="md:col-span-2">
           <div className="flex items-center justify-between mb-1">
             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-[#4ba09f]" />
+              <Calendar className="w-3 h-3 text-[#818cf8]" />
               <span>Date of Birth (DOB) *</span>
             </label>
             <button
               type="button"
               onClick={() => setShowApproxAgeInput(!showApproxAgeInput)}
-              className="text-[10px] text-[#013c44] hover:text-[#4ba09f] underline"
+              className="text-[10px] text-[#3730a3] hover:text-[#818cf8] underline"
             >
               {showApproxAgeInput ? 'Hide approx age' : 'Enter approx age'}
             </button>
@@ -283,13 +283,13 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 value={approxAgeYears}
                 onChange={(e) => setApproxAgeYears(e.target.value)}
                 placeholder="Age in years (e.g. 45)"
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white"
                 onKeyDown={(e) => e.key === 'Enter' && handleApproxAgeSubmit()}
               />
               <button
                 type="button"
                 onClick={handleApproxAgeSubmit}
-                className="px-2.5 py-1.5 text-xs font-bold bg-[#013c44] text-white rounded-lg hover:bg-[#024f5a] whitespace-nowrap"
+                className="px-2.5 py-1.5 text-xs font-bold bg-[#3730a3] text-white rounded-lg hover:bg-[#312e81] whitespace-nowrap"
               >
                 Set DOB
               </button>
@@ -301,23 +301,23 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
               value={patient.dob || ''}
               onChange={handleDobChange}
               required
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white text-slate-900"
             />
           )}
         </div>
 
         {/* Calculated Exact Age (Years, Months, Days) */}
         <div className="md:col-span-2">
-          <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center justify-between">
+          <label className="block text-xs font-semibold text-[#3730a3] mb-1 flex items-center justify-between">
             <span>Exact Age (Auto-Calculated)</span>
-            <span className="text-[9.5px] text-[#4ba09f] font-mono uppercase">Y · M · D</span>
+            <span className="text-[9.5px] text-[#818cf8] font-mono uppercase">Y · M · D</span>
           </label>
-          <div className="w-full px-3 py-2 text-sm border border-[#d1f0f4] bg-[#f1fbfd] rounded-lg font-bold text-[#013c44] flex items-center justify-between select-text min-h-[38px]">
+          <div className="w-full px-3 py-2 text-sm border border-[#e0e7ff] bg-[#eef2ff] rounded-lg font-bold text-[#3730a3] flex items-center justify-between select-text min-h-[38px]">
             <span className="truncate">
               {exactAgeDisplay || <span className="font-normal text-slate-400 text-xs">Pick DOB to calculate</span>}
             </span>
             {exactAgeDisplay && (
-              <span className="text-[10px] font-semibold text-[#4ba09f] uppercase tracking-wider shrink-0 ml-1">
+              <span className="text-[10px] font-semibold text-[#818cf8] uppercase tracking-wider shrink-0 ml-1">
                 exact
               </span>
             )}
@@ -327,14 +327,14 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         {/* Consultation Date */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <Calendar className="w-3 h-3 text-[#4ba09f]" /> Date
+            <Calendar className="w-3 h-3 text-[#818cf8]" /> Date
           </label>
           <input
             type="date"
             name="visitDate"
             value={patient.visitDate}
             onChange={handleVisitDateChange}
-            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white font-medium"
           />
         </div>
 
@@ -342,12 +342,12 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-[#4ba09f]" /> Time
+              <Clock className="w-3 h-3 text-[#818cf8]" /> Time
             </label>
             <button
               type="button"
               onClick={() => onChange({ ...patient, visitTime: getCurrentTime24() })}
-              className="text-[10px] text-[#013c44] font-semibold hover:underline bg-[#f1fbfd] px-1.5 py-0.5 rounded border border-[#d1f0f4]"
+              className="text-[10px] text-[#3730a3] font-semibold hover:underline bg-[#eef2ff] px-1.5 py-0.5 rounded border border-[#e0e7ff]"
               title="Set to current live time with seconds"
             >
               Live / Now
@@ -359,15 +359,15 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             name="visitTime"
             value={patient.visitTime || ''}
             onChange={handleInputChange}
-            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white font-medium"
+            className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white font-medium"
           />
         </div>
 
         {/* Pregnancy Selection (Prompted for Female) */}
         {isFemale && (
           <div className="md:col-span-2 animate-in fade-in duration-200">
-            <label className="block text-xs font-semibold text-[#013c44] mb-1 flex items-center gap-1">
-              <Baby className="w-3.5 h-3.5 text-[#4ba09f]" />
+            <label className="block text-xs font-semibold text-[#3730a3] mb-1 flex items-center gap-1">
+              <Baby className="w-3.5 h-3.5 text-[#818cf8]" />
               <span>Patient is pregnant?</span>
             </label>
             <div className="flex items-center gap-2">
@@ -376,7 +376,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 onClick={() => handlePregnancyToggle('No')}
                 className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg border transition-all ${
                   !isPregnant
-                    ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
+                    ? 'bg-[#3730a3] text-white border-[#3730a3] shadow-xs'
                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -387,8 +387,8 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 onClick={() => handlePregnancyToggle('Yes')}
                 className={`flex-1 py-2 px-3 text-xs font-bold rounded-lg border transition-all ${
                   isPregnant
-                    ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-[#f1fbfd]'
+                    ? 'bg-[#3730a3] text-white border-[#3730a3] shadow-xs'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-[#eef2ff]'
                 }`}
               >
                 Yes (Antenatal)
@@ -400,7 +400,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
         {/* Occupation */}
         <div className={isFemale ? 'md:col-span-2' : 'md:col-span-2'}>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <Briefcase className="w-3 h-3 text-[#4ba09f]" /> Occupation
+            <Briefcase className="w-3 h-3 text-[#818cf8]" /> Occupation
           </label>
           <input
             type="text"
@@ -408,14 +408,14 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             value={patient.occupation || ''}
             onChange={handleInputChange}
             placeholder="e.g. Teacher, Civil Engineer, Homemaker"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white"
           />
         </div>
 
         {/* Address */}
-        <div className={isFemale ? 'md:col-span-2' : 'md:col-span-4'}>
+        <div className={isFemale ? 'md:col-span-2' : 'md:col-span-4 xl:col-span-full 2xl:col-span-4'}>
           <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-[#4ba09f]" /> Patient Address *
+            <MapPin className="w-3 h-3 text-[#818cf8]" /> Patient Address *
           </label>
           <input
             type="text"
@@ -424,15 +424,15 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             onChange={handleInputChange}
             placeholder="e.g. Sector 15, Rohini, New Delhi"
             required
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white"
           />
         </div>
 
         {/* Known Drug Allergies */}
-        <div className="md:col-span-6">
+        <div className="md:col-span-6 xl:col-span-full 2xl:col-span-6">
           <div className="flex items-center justify-between mb-1">
             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5 text-[#013c44]" />
+              <AlertCircle className="w-3.5 h-3.5 text-[#3730a3]" />
               <span>Known Drug Allergies (NKDA or specific drugs)</span>
             </label>
             <span className="text-[11px] text-slate-500">
@@ -445,33 +445,33 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             value={patient.knownAllergies}
             onChange={handleInputChange}
             placeholder="NKDA (No Known Drug Allergies) or e.g. Penicillin, Sulfa"
-            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] bg-white"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] bg-white"
           />
         </div>
       </div>
 
       {/* Obstetric / Antenatal Details Card (When isPregnant is Yes) */}
       {isPregnant && (
-        <div className="p-4 rounded-xl border border-[#d1f0f4] bg-[#f1fbfd]/70 space-y-3 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between border-b border-[#d1f0f4] pb-2">
+        <div className="p-4 rounded-xl border border-[#e0e7ff] bg-[#eef2ff]/70 space-y-3 animate-in fade-in duration-200">
+          <div className="flex items-center justify-between border-b border-[#e0e7ff] pb-2">
             <div className="flex items-center gap-2">
-              <Baby className="w-4 h-4 text-[#013c44]" />
-              <span className="text-xs font-bold text-[#013c44] uppercase tracking-wider">
+              <Baby className="w-4 h-4 text-[#3730a3]" />
+              <span className="text-xs font-bold text-[#3730a3] uppercase tracking-wider">
                 Obstetric / Antenatal Record (ANC)
               </span>
             </div>
             {gestationalAge && (
-              <span className="text-[11px] font-bold text-[#013c44] px-2.5 py-0.5 rounded-full bg-white border border-[#d1f0f4] shadow-2xs">
+              <span className="text-[11px] font-bold text-[#3730a3] px-2.5 py-0.5 rounded-full bg-white border border-[#e0e7ff] shadow-2xs">
                 POG: {gestationalAge}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4 gap-3">
             {/* LMP with Naegele auto-calc */}
             <div>
-              <label className="block text-[11px] font-bold text-[#013c44] uppercase tracking-wider mb-1 flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-[#4ba09f]" />
+              <label className="block text-[11px] font-bold text-[#3730a3] uppercase tracking-wider mb-1 flex items-center gap-1">
+                <Calendar className="w-3 h-3 text-[#818cf8]" />
                 <span>LMP *</span>
               </label>
               <input
@@ -480,7 +480,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 value={patient.lmp || ''}
                 onChange={(e) => handleLmpChange(e.target.value)}
                 placeholder="e.g. 2026-11-15 or 15/11/2026"
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white text-slate-900"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">
                 Last Menstrual Period
@@ -490,7 +490,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
             {/* LLMP (Optional) */}
             <div>
               <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-[#4ba09f]" />
+                <Calendar className="w-3 h-3 text-[#818cf8]" />
                 <span>LLMP (Optional)</span>
               </label>
               <input
@@ -499,7 +499,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 value={patient.llmp || ''}
                 onChange={handleInputChange}
                 placeholder="Can be left empty"
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white text-slate-900"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">
                 Previous Last Period
@@ -508,9 +508,9 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
 
             {/* EDD (Auto-calculated via Naegele's rule, editable) */}
             <div>
-              <label className="block text-[11px] font-bold text-[#013c44] uppercase tracking-wider mb-1 flex items-center justify-between">
+              <label className="block text-[11px] font-bold text-[#3730a3] uppercase tracking-wider mb-1 flex items-center justify-between">
                 <span>EDD (Naegele&apos;s)</span>
-                <span className="text-[9px] text-[#4ba09f] font-semibold lowercase">Auto-calc</span>
+                <span className="text-[9px] text-[#818cf8] font-semibold lowercase">Auto-calc</span>
               </label>
               <input
                 type="text"
@@ -518,7 +518,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 value={patient.edd || ''}
                 onChange={handleInputChange}
                 placeholder="Auto-calculated from LMP"
-                className="w-full px-3 py-2 text-xs border border-[#4ba09f]/60 bg-white rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-bold text-[#013c44]"
+                className="w-full px-3 py-2 text-xs border border-[#818cf8]/60 bg-white rounded-lg focus:ring-2 focus:ring-[#818cf8] font-bold text-[#3730a3]"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">
                 LMP + 7d − 3m + 1y (editable)
@@ -536,7 +536,7 @@ export const PatientSection: React.FC<PatientSectionProps> = ({
                 value={patient.sedd || ''}
                 onChange={handleInputChange}
                 placeholder="e.g. 24 Aug 2027"
-                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f] font-medium bg-white text-slate-900"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] font-medium bg-white text-slate-900"
               />
               <span className="text-[10px] text-slate-400 mt-0.5 block">
                 USG / Sonographic EDD
