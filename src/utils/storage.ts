@@ -33,7 +33,7 @@ export const saveDoctorHeader = async (header: DoctorHeader): Promise<void> => {
         contact_number: header.contactNumber,
         opd_timings: header.opdTimings,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'doctor_id' });
     }
   } catch (e) {
     console.error('Error saving doctor header:', e);
@@ -171,8 +171,9 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
         phone_number: patient.phoneNumber,
         address: patient.address,
         known_allergies: patient.knownAllergies,
+        dob: patient.dob || null,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'doctor_id,phone_number' });
     }
   } catch (e) {
     console.error('Error saving patient record:', e);
