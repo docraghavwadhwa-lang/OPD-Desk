@@ -1,0 +1,95 @@
+name: Build Android APK & AAB
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "mobile/**", "index.html", "capacitor.config.ts", "package.json", "package-lock.json", ".env.production", ".github/workflows/build-apk.yml"]
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+
+      - name: Build the web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          M=android/app/src/main/AndroidManifest.xml
+          # Deep link so Google sign-in returns to the app
+          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.opddesk.app" android:host="auth-callback" /></intent-filter></activity>#' $M
+          grep -q 'com.opddesk.app' $M
+          # Home-screen name and package must be OPD Desk / com.opddesk.app
+          grep -q '<string name="app_name">OPD Desk</string>' android/app/src/main/res/values/strings.xml
+          grep -q 'applicationId "com.opddesk.app"' android/app/build.gradle
+          # Google Play needs a higher version code on every upload
+          sed -i -E "s/versionCode [0-9]+/versionCode $((100 + ${{ github.run_number }}))/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+
+      - name: App icon and splash
+        working-directory: android/app/src/main/res
+        run: |
+          rm -rf mipmap-anydpi-v26
+          for d in mipmap-*; do
+            cp ../../../../../mobile/launcher.png "$d/ic_launcher.png"
+            cp ../../../../../mobile/launcher.png "$d/ic_launcher_round.png"
+            rm -f "$d/ic_launcher_foreground.png"
+          done
+          # Splash: stethoscope centred on indigo (never stretched)
+          find . -name 'splash.png' -delete
+          mkdir -p drawable-nodpi && cp ../../../../../mobile/splash_logo.png drawable-nodpi/splash_logo.png
+          cp ../../../../../mobile/splash.xml drawable/splash.xml
+          sed -i 's#<item name="android:background">@drawable/splash</item>#<item name="android:background">@drawable/splash</item><item name="android:windowBackground">@drawable/splash</item>#' values/styles.xml || true
+
+      - name: Build APK and AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../OPD-Desk.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../OPD-Desk.aab
+
+      # Google Play bundle (.aab). Signed with your upload key when the
+      # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS secrets exist.
+      - name: Sign Play bundle
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > upload.jks
+            jarsigner -keystore upload.jks -storepass "$KS_PASS" OPD-Desk.aab "$KS_ALIAS"
+            jarsigner -verify OPD-Desk.aab
+            rm -f upload.jks
+          else
+            echo "::warning::OPD-Desk.aab is UNSIGNED. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS repository secrets for a Play-ready bundle."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OPD-Desk-android
+          path: |
+            OPD-Desk.apk
+            OPD-Desk.aab
+
+      # Permanent public download link: .../releases/download/android-latest/OPD-Desk.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: OPD Desk Android (latest)
+          files: |
+            OPD-Desk.apk
+            OPD-Desk.aab
+          make_latest: true
