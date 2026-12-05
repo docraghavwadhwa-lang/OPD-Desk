@@ -54,8 +54,9 @@
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
 }
 
-.font-devanagari {
-  font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+.font-devanagari,
+.font-regional {
+  font-family: var(--regional-font, 'Noto Sans Devanagari'), 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
 }
 
 /* Page breaking and section cohesion rules */

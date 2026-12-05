@@ -2,16 +2,22 @@ import React, { useState } from 'react';
 import { AlertCircle, Check, Plus, MessageSquare } from 'lucide-react';
 import { AdviceDetails } from '../types';
 import { BILINGUAL_ADVICE_PRESETS } from '../data/bilingualAdvice';
+import { getRegionalLanguage, regionalText } from '../data/regionalLanguages';
 
 interface AdviceSectionProps {
   advice: AdviceDetails;
   onChangeAdvice: (advice: AdviceDetails) => void;
+  regionalLanguage?: string;
 }
 
 export const AdviceSection: React.FC<AdviceSectionProps> = ({
   advice,
   onChangeAdvice,
+  regionalLanguage,
 }) => {
+  const lang = getRegionalLanguage(regionalLanguage);
+  const bilingual = advice.isBilingual && lang !== null;
+  const langLabel = lang ? lang.native : '';
   const [customAdviceInput, setCustomAdviceInput] = useState('');
   const [customRedFlagInput, setCustomRedFlagInput] = useState('');
 
@@ -55,8 +61,8 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
               Clinical Advice, Diet, Warning Signs & Follow-Up
             </h2>
             <p className="text-[11px] text-slate-500">
-              {advice.isBilingual
-                ? 'Bilingual Mode Active: English lines with pure Devanagari Hindi below'
+              {bilingual
+                ? `Bilingual: English lines with ${lang!.name} (${lang!.native}) below · change language in Settings`
                 : 'English Only Mode Active'}
             </p>
           </div>
@@ -65,13 +71,14 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
         <button
           type="button"
           onClick={() => onChangeAdvice({ ...advice, isBilingual: !advice.isBilingual })}
+          disabled={!lang}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-            advice.isBilingual
+            bilingual
               ? 'bg-[#3730a3] text-white border-[#3730a3] shadow-xs'
               : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
           }`}
         >
-          {advice.isBilingual ? 'Bilingual (Eng + हिंदी)' : 'English Only'}
+          {bilingual ? `Bilingual (Eng + ${langLabel})` : 'English Only'}
         </button>
       </div>
 
@@ -100,9 +107,9 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                   </div>
                   <div className="text-xs">
                     <div className="font-semibold leading-tight text-slate-900">{item.english}</div>
-                    {advice.isBilingual && (
-                      <div className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight">
-                        {item.hindi}
+                    {bilingual && regionalText(regionalLanguage, item.id, item.hindi) && (
+                      <div dir="auto" className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight font-regional">
+                        {regionalText(regionalLanguage, item.id, item.hindi)}
                       </div>
                     )}
                   </div>
@@ -167,9 +174,9 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                   </div>
                   <div className="text-xs">
                     <div className="font-semibold leading-tight text-slate-900">{item.english}</div>
-                    {advice.isBilingual && (
-                      <div className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight">
-                        {item.hindi}
+                    {bilingual && regionalText(regionalLanguage, item.id, item.hindi) && (
+                      <div dir="auto" className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight font-regional">
+                        {regionalText(regionalLanguage, item.id, item.hindi)}
                       </div>
                     )}
                   </div>

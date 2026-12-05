@@ -21,14 +21,14 @@ import { ClinicalWorkflowState, ChiefComplaintItem, MicroHopi } from '../types/c
 import { MedicationItem } from '../types/prescription';
 import { LabOrderItem, LabDepartment } from '../types/labs';
 import { AdviceDetails } from '../types';
-import { loadDoctorHeader, saveDoctorHeader, generateNextUhid } from '../utils/storage';
+import { loadDoctorHeader, persistDoctorHeader, generateNextUhid } from '../utils/storage';
 import { getCurrentTime24 } from '../utils/age';
 import { setVisitSnapshot } from '../utils/visits';
-import { supabase } from '../utils/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { applyRegionalFont, getRegionalLanguage } from '../data/regionalLanguages';
 
 export default function Workspace() {
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, isAdmin, refreshProfile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   // 1. Doctor Header State
@@ -41,17 +41,11 @@ export default function Workspace() {
     setDoctorHeader(loadDoctorHeader());
   }, []);
 
+
   const handleSaveDoctorHeader = (newHeader: DoctorHeader) => {
     setDoctorHeader(newHeader);
-    saveDoctorHeader(newHeader);
     // Keep the letterhead with the doctor's account so it follows them to the app
-    if (supabase && user) {
-      supabase
-        .from('profiles')
-        .update({ doctor_header: newHeader, clinic_name: newHeader.clinicName })
-        .eq('id', user.id)
-        .then(() => refreshProfile());
-    }
+    persistDoctorHeader(newHeader, user?.id).then(() => refreshProfile());
   };
 
   // Open the clinic header editor when arriving from Settings
@@ -138,6 +132,12 @@ export default function Workspace() {
     customRedFlags: '',
     followUp: 'Review after 3 days, or SOS if symptoms worsen',
   });
+
+  const regionalLang = getRegionalLanguage(doctorHeader.regionalLanguage);
+  const showBilingual = advice.isBilingual && regionalLang !== null;
+  useEffect(() => {
+    applyRegionalFont(doctorHeader.regionalLanguage);
+  }, [doctorHeader.regionalLanguage]);
 
   // Complaint toggles
   const handleToggleComplaint = (complaintName: string) => {
@@ -343,16 +343,20 @@ export default function Workspace() {
           <div className="max-w-[1600px] mx-auto grid grid-cols-3 sm:flex sm:items-center gap-2">
             <button
               type="button"
-              onClick={() => setAdvice((prev) => ({ ...prev, isBilingual: !prev.isBilingual }))}
+              onClick={() =>
+                regionalLang
+                  ? setAdvice((prev) => ({ ...prev, isBilingual: !prev.isBilingual }))
+                  : navigate('/settings')
+              }
               className={`inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 px-2 sm:px-3 min-w-0 rounded-xl text-xs font-semibold border transition-colors ${
-                advice.isBilingual
+                showBilingual
                   ? 'bg-brand-50 text-brand-700 border-brand-100'
                   : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
               }`}
-              title="Toggle between English Only and Bilingual (English + Devanagari Hindi)"
+              title="Toggle English only / English + your regional language (choose the language in Settings)"
             >
               <Languages className="w-4 h-4" />
-              <span className="truncate"><span className="sm:hidden">{advice.isBilingual ? 'Eng + हिंदी' : 'English'}</span><span className="hidden sm:inline">{advice.isBilingual ? 'Bilingual (Eng + हिंदी)' : 'English Only'}</span></span>
+              <span className="truncate"><span className="sm:hidden">{showBilingual ? `Eng + ${regionalLang!.native}` : 'English'}</span><span className="hidden sm:inline">{showBilingual ? `Bilingual (Eng + ${regionalLang!.native})` : 'English Only'}</span></span>
             </button>
             <button
               type="button"
@@ -454,6 +458,7 @@ export default function Workspace() {
                 onUpdateMedication={handleUpdateMedication}
                 onRemoveMedication={handleRemoveMedication}
                 isBilingual={advice.isBilingual}
+                regionalLanguage={doctorHeader.regionalLanguage}
               />
 
               {/* Section 7: Lab Orders Catalogue */}
@@ -468,6 +473,7 @@ export default function Workspace() {
               <AdviceSection
                 advice={advice}
                 onChangeAdvice={setAdvice}
+                regionalLanguage={doctorHeader.regionalLanguage}
               />
 
               {/* Section 9: Doctor's Custom Remarks & Placement */}
@@ -512,6 +518,7 @@ export default function Workspace() {
         onClose={() => setIsDoctorModalOpen(false)}
         header={doctorHeader}
         onSave={handleSaveDoctorHeader}
+        lockLicence={!isAdmin && Boolean(profile?.doctor_header?.registrationNumber)}
       />
 
       <PatientLookupModal

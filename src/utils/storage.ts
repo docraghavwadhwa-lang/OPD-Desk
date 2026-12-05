@@ -12,7 +12,12 @@ export const loadDoctorHeader = (): DoctorHeader => {
   try {
     const saved = localStorage.getItem(DOCTOR_HEADER_KEY);
     if (saved) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      return {
+        ...parsed,
+        showRegistrationOnPdf: parsed.showRegistrationOnPdf !== false,
+        regionalLanguage: parsed.regionalLanguage || DEFAULT_DOCTOR_HEADER.regionalLanguage,
+      };
     }
   } catch (e) {
     console.error('Error loading doctor header from storage:', e);
@@ -37,6 +42,18 @@ export const saveDoctorHeader = async (header: DoctorHeader): Promise<void> => {
     }
   } catch (e) {
     console.error('Error saving doctor header:', e);
+  }
+};
+
+/** Saves the letterhead locally, to the clinic table and to the doctor's account (follows them to every device). */
+export const persistDoctorHeader = async (header: DoctorHeader, userId?: string | null): Promise<void> => {
+  await saveDoctorHeader(header);
+  if (isSupabaseConfigured && supabase && userId) {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ doctor_header: header, clinic_name: header.clinicName })
+      .eq('id', userId);
+    if (error) console.error('Error saving doctor header to account:', error);
   }
 };
 

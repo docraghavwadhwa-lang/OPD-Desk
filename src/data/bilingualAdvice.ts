@@ -193,10 +193,10 @@ export const LAB_PREREQUISITE_RULES: LabPrerequisiteRule[] = [
  * Returns dynamic test-specific patient preparation instructions based only on ordered lab tests.
  * If none of the tests need preparation, returns an empty array.
  */
-export const getActiveLabPrerequisites = (labOrders: LabOrderItem[]): { english: string; hindi: string }[] => {
+export const getActiveLabPrerequisites = (labOrders: LabOrderItem[]): { id: string; english: string; hindi: string }[] => {
   if (!labOrders || labOrders.length === 0) return [];
 
-  const matched = new Map<string, { english: string; hindi: string }>();
+  const matched = new Map<string, { id: string; english: string; hindi: string }>();
 
   for (const order of labOrders) {
     const testText = `${order.testName} ${order.category || ''} ${order.notes || ''}`;
@@ -206,7 +206,7 @@ export const getActiveLabPrerequisites = (labOrders: LabOrderItem[]): { english:
         continue;
       }
       if (rule.testPattern.test(testText)) {
-        matched.set(rule.id, { english: rule.english, hindi: rule.hindi });
+        matched.set(rule.id, { id: rule.id, english: rule.english, hindi: rule.hindi });
       }
     }
   }

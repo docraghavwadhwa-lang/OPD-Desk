@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Building2, Stethoscope, Save } from 'lucide-react';
 import { DoctorHeader } from '../types/doctor';
 
@@ -7,6 +7,8 @@ interface DoctorSettingsModalProps {
   onClose: () => void;
   header: DoctorHeader;
   onSave: (header: DoctorHeader) => void;
+  /** The verified licence number can only be changed by the admin */
+  lockLicence?: boolean;
 }
 
 export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
@@ -14,8 +16,12 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
   onClose,
   header,
   onSave,
+  lockLicence,
 }) => {
   const [formData, setFormData] = useState<DoctorHeader>(header);
+  useEffect(() => {
+    if (isOpen) setFormData(header);
+  }, [isOpen, header]);
 
   if (!isOpen) return null;
 
@@ -84,20 +90,36 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                <span>State / NMC Reg. No</span>
-                <span className="text-[10px] text-slate-400 font-normal">Optional</span>
+                <span>Licence / Reg. No *</span>
+                {lockLicence && <span className="text-[10px] text-slate-400 font-normal">Verified</span>}
               </label>
               <input
                 type="text"
                 name="registrationNumber"
                 value={formData.registrationNumber || ''}
                 onChange={handleChange}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
-                placeholder="Leave blank to hide Reg. No"
+                required
+                disabled={lockLicence}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8] disabled:bg-slate-50 disabled:text-slate-500"
+                placeholder="e.g. DMC/R/12345"
               />
-              <span className="text-[10px] text-slate-400 block mt-0.5">
-                If left blank, "Reg. No:" will be completely hidden from all PDFs.
-              </span>
+              {lockLicence && (
+                <span className="text-[10px] text-slate-400 block mt-0.5">
+                  To change a verified licence no., write to niramayacare01@gmail.com
+                </span>
+              )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 cursor-pointer">
+                <span className="text-xs font-semibold text-slate-700">Show licence no. on PDFs</span>
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 accent-[#3730a3]"
+                  checked={formData.showRegistrationOnPdf !== false}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, showRegistrationOnPdf: e.target.checked }))}
+                />
+              </label>
             </div>
 
             <div className="sm:col-span-2">

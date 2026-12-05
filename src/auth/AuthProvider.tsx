@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../utils/supabase';
 import { getPlatform } from '../utils/platform';
 import { DoctorHeader } from '../types/doctor';
+import { applyRegionalFont } from '../data/regionalLanguages';
 
 export interface Profile {
   id: string;
@@ -12,7 +13,9 @@ export interface Profile {
   city: string | null;
   state: string | null;
   doctor_header: DoctorHeader | null;
-  status: 'active' | 'suspended';
+  status: 'pending' | 'active' | 'suspended' | 'rejected';
+  submitted_at?: string | null;
+  review_note?: string | null;
   created_at: string;
 }
 
@@ -52,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // The clinic letterhead follows the doctor's account across devices
     if (p?.doctor_header) {
       localStorage.setItem(DOCTOR_HEADER_KEY, JSON.stringify(p.doctor_header));
+      applyRegionalFont(p.doctor_header.regionalLanguage);
     }
     supabase.rpc('touch_last_active', { _platform: getPlatform() }).then(() => undefined);
   }, []);

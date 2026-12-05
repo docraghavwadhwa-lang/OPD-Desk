@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pill, Plus, Trash2, Copy } from 'lucide-react';
 import { MedicationItem, DosageForm } from '../types/prescription';
 import { TIMING_TRANSLATIONS } from '../data/bilingualAdvice';
+import { getRegionalLanguage, regionalText } from '../data/regionalLanguages';
 
 interface PrescriptionSectionProps {
   medications: MedicationItem[];
@@ -9,6 +10,7 @@ interface PrescriptionSectionProps {
   onUpdateMedication: (id: string, updated: Partial<MedicationItem>) => void;
   onRemoveMedication: (id: string) => void;
   isBilingual: boolean;
+  regionalLanguage?: string;
 }
 
 const DOSAGE_FORMS: DosageForm[] = [
@@ -85,7 +87,11 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
   onUpdateMedication,
   onRemoveMedication,
   isBilingual,
+  regionalLanguage,
 }) => {
+  const regionalLang = getRegionalLanguage(regionalLanguage);
+  const timingRegional = (t: string) =>
+    isBilingual ? regionalText(regionalLanguage, `timing:${t}`, TIMING_TRANSLATIONS[t]) : '';
   // New medication form state
   const [genericName, setGenericName] = useState('');
   const [brandName, setBrandName] = useState('');
@@ -329,9 +335,9 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
               />
             )}
 
-            {isBilingual && TIMING_TRANSLATIONS[timing] && (
-              <span className="text-[10px] text-[#3730a3] block mt-1 font-medium font-sans">
-                हिंदी: {TIMING_TRANSLATIONS[timing]}
+            {timingRegional(timing) && (
+              <span dir="auto" className="text-[10px] text-[#3730a3] block mt-1 font-medium font-regional">
+                {regionalLang?.native}: {timingRegional(timing)}
               </span>
             )}
           </div>
@@ -399,7 +405,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {medications.map((med) => {
-                const timingHin = TIMING_TRANSLATIONS[med.timing];
+                const timingHin = timingRegional(med.timing);
                 return (
                   <tr key={med.id} className="hover:bg-slate-50 transition-colors">
                     <td className="p-2.5">
@@ -423,7 +429,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
                       <div className="text-[11px] text-slate-600 mt-0.5">
                         {med.timing}
                         {isBilingual && timingHin && (
-                          <span className="text-[#3730a3] block text-[10px] font-sans">
+                          <span dir="auto" className="text-[#3730a3] block text-[10px] font-regional">
                             ({timingHin})
                           </span>
                         )}

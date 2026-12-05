@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, PieChart, Pie, Cell } from 'recharts';
-import { Loader2, Search, MoreVertical, ShieldCheck } from 'lucide-react';
+import { Loader2, Search, MoreVertical, ShieldCheck, Check, X, Clock3, BadgeCheck } from 'lucide-react';
+import { DoctorHeader } from '../types/doctor';
 import { supabase } from '../utils/supabase';
 
 interface DoctorRow {
@@ -10,13 +11,25 @@ interface DoctorRow {
   clinic_name: string | null;
   city: string | null;
   state: string | null;
-  status: 'active' | 'suspended';
+  status: 'pending' | 'active' | 'suspended' | 'rejected';
   created_at: string;
   last_active_at: string | null;
   last_platform: string | null;
   is_admin: boolean;
   visits: number;
 }
+interface PendingDoctor {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  city: string | null;
+  state: string | null;
+  doctor_header: DoctorHeader | null;
+  created_at: string;
+  submitted_at: string | null;
+  provider: string;
+}
+
 interface Overview {
   registered: number;
   new_signups: number;
@@ -78,6 +91,36 @@ export default function Admin() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState<string | null>(null);
+  const [queue, setQueue] = useState<PendingDoctor[] | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
+
+  const loadQueue = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.rpc('admin_verification_queue');
+    if (!error) setQueue((data as PendingDoctor[]) || []);
+  }, []);
+
+  useEffect(() => {
+    loadQueue();
+  }, [loadQueue]);
+
+  const review = async (d: PendingDoctor, approve: boolean) => {
+    if (!supabase) return;
+    let note: string | null = null;
+    if (!approve) {
+      note = window.prompt(
+        `Reason for not approving ${d.doctor_header?.doctorName || d.email}? The doctor will see this.`,
+        'We could not verify your licence number. Please check it and resubmit.'
+      );
+      if (note === null) return;
+    }
+    setReviewing(d.id);
+    const { error } = await supabase.rpc('admin_review_doctor', { _user_id: d.id, _approve: approve, _note: note });
+    setReviewing(null);
+    if (error) alert(error.message);
+    loadQueue();
+    load();
+  };
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -98,6 +141,7 @@ export default function Admin() {
     const { error } = await supabase.rpc('admin_set_status', { _user_id: id, _status: status });
     if (error) alert(error.message);
     load();
+    loadQueue();
   };
 
   const doctors = useMemo(() => {
@@ -132,6 +176,70 @@ export default function Admin() {
           ))}
         </div>
       </div>
+
+
+      {/* Verification requests */}
+      <section className="card overflow-hidden">
+        <div className="px-5 py-4 flex items-center gap-2 border-b border-slate-100">
+          <Clock3 className="w-4 h-4 text-amber-600" />
+          <h3 className="text-sm font-bold text-slate-900">Verification requests</h3>
+          {queue && queue.length > 0 && (
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{queue.length}</span>
+          )}
+          <p className="ml-auto text-xs text-slate-500 hidden sm:block">Check the licence no. with the NMC / state council register before approving</p>
+        </div>
+        {!queue ? (
+          <div className="p-6 text-sm text-slate-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>
+        ) : queue.length === 0 ? (
+          <div className="p-6 text-sm text-slate-500 flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-emerald-600" /> No doctors waiting for verification.</div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {queue.map((d) => {
+              const h = d.doctor_header;
+              return (
+                <li key={d.id} className="p-5 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <p className="font-bold text-slate-900">{h?.doctorName || d.full_name || 'Details not submitted yet'}</p>
+                      <p className="text-sm text-slate-500">{h?.qualifications}</p>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {d.email} · {d.provider === 'google' ? 'Google' : 'Email'} sign-up · {fmtDate(d.submitted_at || d.created_at)}
+                    </p>
+                    {h ? (
+                      <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-1.5 text-sm">
+                        <div className="flex gap-2"><dt className="text-slate-500 shrink-0">Licence no.</dt><dd className="font-semibold text-brand-800 break-all">{h.registrationNumber}</dd></div>
+                        <div className="flex gap-2"><dt className="text-slate-500 shrink-0">Clinic</dt><dd className="font-medium text-slate-800">{h.clinicName}</dd></div>
+                        <div className="flex gap-2"><dt className="text-slate-500 shrink-0">Contact</dt><dd className="font-medium text-slate-800">{h.contactNumber}</dd></div>
+                        <div className="flex gap-2 sm:col-span-2"><dt className="text-slate-500 shrink-0">Address</dt><dd className="text-slate-800">{h.clinicAddress}{d.state ? ` · ${d.state}` : ''}</dd></div>
+                        <div className="flex gap-2"><dt className="text-slate-500 shrink-0">OPD</dt><dd className="text-slate-800">{h.opdTimings}</dd></div>
+                      </dl>
+                    ) : (
+                      <p className="mt-2 text-sm text-amber-700">Signed in with Google but hasn’t filled in their details yet.</p>
+                    )}
+                  </div>
+                  <div className="flex gap-2 lg:flex-col xl:flex-row">
+                    <button
+                      onClick={() => review(d, true)}
+                      disabled={!h || reviewing === d.id}
+                      className="btn-primary h-10 flex-1 lg:flex-none"
+                    >
+                      {reviewing === d.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Approve
+                    </button>
+                    <button
+                      onClick={() => review(d, false)}
+                      disabled={reviewing === d.id}
+                      className="btn-outline h-10 flex-1 lg:flex-none text-red-700"
+                    >
+                      <X className="w-4 h-4" /> Reject
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {error && <div className="card p-4 text-sm text-red-700">{error}</div>}
       {!data && !error && (
@@ -229,8 +337,10 @@ export default function Admin() {
                       <td className="py-3 px-4">
                         <span
                           className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                            d.status === 'suspended'
+                            d.status === 'suspended' || d.status === 'rejected'
                               ? 'bg-red-50 text-red-700'
+                              : d.status === 'pending'
+                                ? 'bg-amber-50 text-amber-800'
                               : d.last_active_at && Date.now() - new Date(d.last_active_at).getTime() < 7 * 86400000
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-slate-100 text-slate-600'
@@ -238,6 +348,10 @@ export default function Admin() {
                         >
                           {d.status === 'suspended'
                             ? 'Suspended'
+                            : d.status === 'pending'
+                              ? 'Awaiting verification'
+                              : d.status === 'rejected'
+                                ? 'Not approved'
                             : d.last_active_at && Date.now() - new Date(d.last_active_at).getTime() < 7 * 86400000
                               ? 'Active'
                               : 'Inactive'}
@@ -251,9 +365,9 @@ export default function Admin() {
                             </button>
                             {menu === d.id && (
                               <div className="absolute right-4 top-11 z-10 card p-1.5 w-40">
-                                {d.status === 'suspended' ? (
+                                {d.status !== 'active' ? (
                                   <button onClick={() => setStatus(d.id, 'active')} className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                                    Reactivate
+                                    {d.status === 'suspended' ? 'Reactivate' : 'Approve'}
                                   </button>
                                 ) : (
                                   <button onClick={() => setStatus(d.id, 'suspended')} className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-red-700 hover:bg-red-50">

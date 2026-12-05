@@ -11,6 +11,8 @@ import Settings from './pages/Settings';
 import Admin from './pages/Admin';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
+import { CompleteRegistration, PendingApproval, Rejected } from './pages/Verification';
+import { isHeaderComplete } from './components/DoctorDetailsFields';
 
 const Splash = () => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-canvas">
@@ -47,6 +49,11 @@ const Gate = () => {
     );
   }
   if (profile?.status === 'suspended') return <Suspended />;
+  // New doctors stay locked out until the admin verifies their licence and clinic details
+  if (!isAdmin && profile?.status === 'rejected') return <Rejected />;
+  if (!isAdmin && profile?.status === 'pending') {
+    return isHeaderComplete(profile.doctor_header) ? <PendingApproval /> : <CompleteRegistration />;
+  }
   return (
     <Routes>
       <Route path="/reset-password" element={<ResetPassword />} />

@@ -12,6 +12,7 @@ import {
   TIMING_TRANSLATIONS,
   getActiveLabPrerequisites,
 } from '../../data/bilingualAdvice';
+import { regionalText, getRegionalLanguage } from '../../data/regionalLanguages';
 
 export type A4DocType = 'record' | 'prescription' | 'labs';
 
@@ -34,7 +35,10 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
   labOrders,
   advice,
 }) => {
-  const isBilingual = advice.isBilingual;
+  const regionalLang = doctorHeader.regionalLanguage;
+  // Bilingual = English + the regional language the doctor picked in Settings
+  const isBilingual = advice.isBilingual && getRegionalLanguage(regionalLang) !== null;
+  const rt = (key: string, hindi?: string) => regionalText(regionalLang, key, hindi);
 
   // Document Title per exact specification: Sheet 1 is named "OPD VISIT SHEET"
   const documentTitle =
@@ -75,7 +79,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
       : `Dr. ${doctorHeader.doctorName}`
     : 'Dr. Treating Physician';
   const hasRegNo = Boolean(
-    doctorHeader.registrationNumber && doctorHeader.registrationNumber.trim() !== ''
+    doctorHeader.showRegistrationOnPdf !== false &&
+      doctorHeader.registrationNumber &&
+      doctorHeader.registrationNumber.trim() !== ''
   );
 
   // Allergies text (strictly no red or green)
@@ -681,7 +687,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {medications.map((m) => {
-                        const hinTiming = TIMING_TRANSLATIONS[m.timing];
+                        const hinTiming = rt(`timing:${m.timing}`, TIMING_TRANSLATIONS[m.timing]);
                         return (
                           <tr key={m.id} className="hover:bg-slate-50/50 a4-avoid-break-inside a4-medication-row" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                             <td className="w-[36%] p-1.5 align-middle text-left">
@@ -798,9 +804,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                           <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
                           <div className="flex-1 min-w-0">
                             <div>{item!.english}</div>
-                            {isBilingual && item!.hindi && (
-                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
-                                {item!.hindi}
+                            {isBilingual && rt(item!.id, item!.hindi) && (
+                              <div dir="auto" className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                                {rt(item!.id, item!.hindi)}
                               </div>
                             )}
                           </div>
@@ -815,9 +821,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
                           <div className="flex-1 min-w-0">
                             <div>{item!.english}</div>
-                            {isBilingual && item!.hindi && (
-                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
-                                {item!.hindi}
+                            {isBilingual && rt(item!.id, item!.hindi) && (
+                              <div dir="auto" className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                                {rt(item!.id, item!.hindi)}
                               </div>
                             )}
                           </div>
@@ -923,7 +929,7 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                       </tr>
                     ) : (
                       medications.map((m) => {
-                        const hinTiming = TIMING_TRANSLATIONS[m.timing];
+                        const hinTiming = rt(`timing:${m.timing}`, TIMING_TRANSLATIONS[m.timing]);
                         return (
                           <tr key={m.id} className="hover:bg-slate-50/50 a4-avoid-break-inside a4-medication-row" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                             <td className="w-[36%] p-1.5 align-middle text-left">
@@ -991,9 +997,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                           <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
                           <div className="flex-1 min-w-0">
                             <div>{item!.english}</div>
-                            {isBilingual && item!.hindi && (
-                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
-                                {item!.hindi}
+                            {isBilingual && rt(item!.id, item!.hindi) && (
+                              <div dir="auto" className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 leading-normal">
+                                {rt(item!.id, item!.hindi)}
                               </div>
                             )}
                           </div>
@@ -1007,9 +1013,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#013c44] mt-1 shrink-0"></span>
                           <div className="flex-1 min-w-0">
                             <div>{item!.english}</div>
-                            {isBilingual && item!.hindi && (
-                              <div className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
-                                {item!.hindi}
+                            {isBilingual && rt(item!.id, item!.hindi) && (
+                              <div dir="auto" className="text-[#013c44] text-[8.5px] font-devanagari pt-0.5 font-normal leading-normal">
+                                {rt(item!.id, item!.hindi)}
                               </div>
                             )}
                           </div>
@@ -1158,9 +1164,9 @@ export const A4DocumentTemplate: React.FC<A4DocumentTemplateProps> = ({
                           <span className="text-[#4ba09f] font-bold mt-0.5 shrink-0 select-none">•</span>
                           <div className="flex-1 min-w-0">
                             <div className="font-semibold">{prereq.english}</div>
-                            {isBilingual && (
+                            {isBilingual && rt(prereq.id, prereq.hindi) && (
                               <div className="text-[#013c44] text-[8px] font-devanagari pt-0.5 leading-normal">
-                                {prereq.hindi}
+                                {rt(prereq.id, prereq.hindi)}
                               </div>
                             )}
                           </div>
