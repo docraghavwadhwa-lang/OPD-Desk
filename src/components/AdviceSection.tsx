@@ -44,10 +44,10 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
   );
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold border border-[#e0e7ff]">
             8
           </div>
           <div>
@@ -67,7 +67,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
           onClick={() => onChangeAdvice({ ...advice, isBilingual: !advice.isBilingual })}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
             advice.isBilingual
-              ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
+              ? 'bg-[#3730a3] text-white border-[#3730a3] shadow-xs'
               : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
           }`}
         >
@@ -90,18 +90,18 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                 onClick={() => toggleAdvicePreset(item.id)}
                 className={`p-2.5 rounded-xl border text-left transition-all ${
                   active
-                    ? 'bg-[#f1fbfd] border-[#4ba09f] text-[#013c44] shadow-xs'
+                    ? 'bg-[#eef2ff] border-[#818cf8] text-[#3730a3] shadow-xs'
                     : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <div className="flex items-start gap-1.5">
-                  <div className={`mt-0.5 p-0.5 rounded ${active ? 'bg-[#013c44] text-white' : 'text-slate-400'}`}>
+                  <div className={`mt-0.5 p-0.5 rounded ${active ? 'bg-[#3730a3] text-white' : 'text-slate-400'}`}>
                     <Check className="w-3 h-3" />
                   </div>
                   <div className="text-xs">
                     <div className="font-semibold leading-tight text-slate-900">{item.english}</div>
                     {advice.isBilingual && (
-                      <div className="text-[11px] text-[#013c44] mt-1 font-normal leading-tight">
+                      <div className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight">
                         {item.hindi}
                       </div>
                     )}
@@ -119,7 +119,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
             value={customAdviceInput}
             onChange={(e) => setCustomAdviceInput(e.target.value)}
             placeholder="Others, please specify custom advice..."
-            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
           />
           <button
             type="button"
@@ -134,7 +134,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                 setCustomAdviceInput('');
               }
             }}
-            className="px-3 py-1.5 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg transition-colors shadow-xs"
+            className="px-3 py-1.5 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg transition-colors shadow-xs"
           >
             Add
           </button>
@@ -144,7 +144,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
       {/* B. WARNING SIGNS & EMERGENCY RED FLAGS */}
       <div className="space-y-2 pt-3 border-t border-slate-100">
         <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-          <AlertCircle className="w-3.5 h-3.5 text-[#013c44]" />
+          <AlertCircle className="w-3.5 h-3.5 text-[#3730a3]" />
           <span>Warning Signs / Emergency Red Flags:</span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -157,18 +157,18 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                 onClick={() => toggleRedFlagPreset(item.id)}
                 className={`p-2.5 rounded-xl border text-left transition-all ${
                   active
-                    ? 'bg-[#f1fbfd] border-[#013c44] text-[#013c44] shadow-xs'
+                    ? 'bg-[#eef2ff] border-[#3730a3] text-[#3730a3] shadow-xs'
                     : 'bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <div className="flex items-start gap-1.5">
-                  <div className={`mt-0.5 p-0.5 rounded ${active ? 'bg-[#013c44] text-white' : 'text-slate-400'}`}>
+                  <div className={`mt-0.5 p-0.5 rounded ${active ? 'bg-[#3730a3] text-white' : 'text-slate-400'}`}>
                     <Check className="w-3 h-3" />
                   </div>
                   <div className="text-xs">
                     <div className="font-semibold leading-tight text-slate-900">{item.english}</div>
                     {advice.isBilingual && (
-                      <div className="text-[11px] text-[#013c44] mt-1 font-normal leading-tight">
+                      <div className="text-[11px] text-[#3730a3] mt-1 font-normal leading-tight">
                         {item.hindi}
                       </div>
                     )}
@@ -186,7 +186,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
             value={customRedFlagInput}
             onChange={(e) => setCustomRedFlagInput(e.target.value)}
             placeholder="Others, please specify custom red flag / emergency instruction..."
-            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
           />
           <button
             type="button"
@@ -201,7 +201,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
                 setCustomRedFlagInput('');
               }
             }}
-            className="px-3 py-1.5 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg transition-colors shadow-xs"
+            className="px-3 py-1.5 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg transition-colors shadow-xs"
           >
             Add
           </button>
@@ -211,7 +211,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
       {/* C. FOLLOW UP INSTRUCTION */}
       <div className="pt-2 border-t border-slate-100">
         <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-          <MessageSquare className="w-3.5 h-3.5 text-[#013c44]" />
+          <MessageSquare className="w-3.5 h-3.5 text-[#3730a3]" />
           Follow-up Instructions (Review in OPD):
         </label>
         <div className="flex flex-wrap gap-2 mb-2">
@@ -222,7 +222,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
               onClick={() => onChangeAdvice({ ...advice, followUp: fu })}
               className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
                 advice.followUp === fu
-                  ? 'bg-[#013c44] text-white border-[#013c44] shadow-xs'
+                  ? 'bg-[#3730a3] text-white border-[#3730a3] shadow-xs'
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -235,7 +235,7 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
           value={advice.followUp}
           onChange={(e) => onChangeAdvice({ ...advice, followUp: e.target.value })}
           placeholder="e.g. Review after 3 days with CBC & Urine R/M reports"
-          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44] font-medium"
+          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3] font-medium"
         />
       </div>
     </div>

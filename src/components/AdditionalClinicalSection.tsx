@@ -124,10 +124,10 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
   const currentTempUnit = vitalsAndExam.tempUnit || '°F';
 
   return (
-    <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 space-y-5">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-white rounded-card shadow-card border border-slate-200/80 p-4 sm:p-5 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#f1fbfd] text-[#013c44] flex items-center justify-center font-bold text-xs border border-[#d1f0f4]">
+          <div className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#3730a3] flex items-center justify-center font-bold text-xs border border-[#e0e7ff]">
             5
           </div>
           <div>
@@ -144,19 +144,19 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
       {/* A. VITALS & PHYSICAL EXAMINATION */}
       <div className="space-y-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/70">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#013c44] flex items-center gap-1.5 uppercase tracking-wide">
-            <Activity className="w-4 h-4 text-[#4ba09f]" />
+          <span className="text-xs font-bold text-[#3730a3] flex items-center gap-1.5 uppercase tracking-wide">
+            <Activity className="w-4 h-4 text-[#818cf8]" />
             Vitals & Systemic Examination
           </span>
           {vitalsAndExam.bmi && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f1fbfd] text-[#013c44] border border-[#d1f0f4]">
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#eef2ff] text-[#3730a3] border border-[#e0e7ff]">
               BMI: <b className="font-mono">{vitalsAndExam.bmi}</b> kg/m²
             </span>
           )}
         </div>
 
         {/* Vitals Grid with Height, Weight, and °F/°C Toggle */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 xl:grid-cols-4 2xl:grid-cols-8 gap-2">
           {/* BP */}
           <div>
             <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">BP (mmHg)</label>
@@ -165,7 +165,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.bp}
               onChange={(e) => handleVitalChange('bp', e.target.value)}
               placeholder="120/80"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -177,7 +177,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.pulse}
               onChange={(e) => handleVitalChange('pulse', e.target.value)}
               placeholder="76"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -190,7 +190,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                   type="button"
                   onClick={() => toggleTempUnit('°F')}
                   className={`px-1 rounded transition-colors ${
-                    currentTempUnit === '°F' ? 'bg-[#013c44] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    currentTempUnit === '°F' ? 'bg-[#3730a3] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   °F
@@ -199,7 +199,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                   type="button"
                   onClick={() => toggleTempUnit('°C')}
                   className={`px-1 rounded transition-colors ${
-                    currentTempUnit === '°C' ? 'bg-[#013c44] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                    currentTempUnit === '°C' ? 'bg-[#3730a3] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   °C
@@ -211,7 +211,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.temp}
               onChange={(e) => handleVitalChange('temp', e.target.value)}
               placeholder={currentTempUnit === '°F' ? '98.6' : '37.0'}
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -223,7 +223,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.spo2}
               onChange={(e) => handleVitalChange('spo2', e.target.value)}
               placeholder="99"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -235,7 +235,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.rr}
               onChange={(e) => handleVitalChange('rr', e.target.value)}
               placeholder="18"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -247,7 +247,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.height}
               onChange={(e) => handleVitalChange('height', e.target.value)}
               placeholder="170"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -259,7 +259,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.weight}
               onChange={(e) => handleVitalChange('weight', e.target.value)}
               placeholder="65"
-              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-medium border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
 
@@ -273,7 +273,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.bmi}
               onChange={(e) => handleVitalChange('bmi', e.target.value)}
               placeholder="Auto-calc"
-              className="w-full px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-white text-[#013c44] focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2 py-1 text-xs font-bold border border-slate-200 rounded-lg bg-white text-[#3730a3] focus:outline-none focus:border-[#3730a3]"
             />
           </div>
         </div>
@@ -288,7 +288,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               <button
                 type="button"
                 onClick={fillNormalExam}
-                className="text-[10px] font-semibold text-[#013c44] hover:text-[#4ba09f] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition-colors"
+                className="text-[10px] font-semibold text-[#3730a3] hover:text-[#818cf8] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition-colors"
               >
                 Fill Normal
               </button>
@@ -303,34 +303,34 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               )}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4 gap-2">
             <input
               type="text"
               value={vitalsAndExam.cvs}
               onChange={(e) => handleVitalChange('cvs', e.target.value)}
               placeholder="CVS (e.g. S1S2 heard, no murmur)"
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
             <input
               type="text"
               value={vitalsAndExam.rs}
               onChange={(e) => handleVitalChange('rs', e.target.value)}
               placeholder="RS (e.g. NVBS, clear)"
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
             <input
               type="text"
               value={vitalsAndExam.pa}
               onChange={(e) => handleVitalChange('pa', e.target.value)}
               placeholder="P/A (e.g. Soft, non-tender)"
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
             <input
               type="text"
               value={vitalsAndExam.cns}
               onChange={(e) => handleVitalChange('cns', e.target.value)}
               placeholder="CNS (e.g. Conscious, oriented)"
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
           <div className="mt-2">
@@ -339,7 +339,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
               value={vitalsAndExam.examOthers}
               onChange={(e) => handleVitalChange('examOthers', e.target.value)}
               placeholder="Other examination notes (e.g. No pallor, icterus, clubbing, cyanosis, lymphadenopathy, edema)"
-              className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+              className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
             />
           </div>
         </div>
@@ -360,11 +360,11 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 onClick={() => togglePast(item)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 ${
                   active
-                    ? 'bg-[#013c44] text-white shadow-xs'
+                    ? 'bg-[#3730a3] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                {active && <Check className="w-3 h-3 text-[#4ba09f]" />}
+                {active && <Check className="w-3 h-3 text-[#818cf8]" />}
                 {item}
               </button>
             );
@@ -376,7 +376,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
             value={customPast}
             onChange={(e) => setCustomPast(e.target.value)}
             placeholder="Others, please specify past history..."
-            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
           />
           <button
             type="button"
@@ -391,7 +391,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 setCustomPast('');
               }
             }}
-            className="px-3 py-1 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg transition-colors"
+            className="px-3 py-1 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg transition-colors"
           >
             Add
           </button>
@@ -413,11 +413,11 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 onClick={() => toggleFam(item)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 ${
                   active
-                    ? 'bg-[#013c44] text-white shadow-xs'
+                    ? 'bg-[#3730a3] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                {active && <Check className="w-3 h-3 text-[#4ba09f]" />}
+                {active && <Check className="w-3 h-3 text-[#818cf8]" />}
                 {item}
               </button>
             );
@@ -429,7 +429,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
             value={customFam}
             onChange={(e) => setCustomFam(e.target.value)}
             placeholder="Others, please specify family history note..."
-            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
           />
           <button
             type="button"
@@ -444,7 +444,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 setCustomFam('');
               }
             }}
-            className="px-3 py-1 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg transition-colors"
+            className="px-3 py-1 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg transition-colors"
           >
             Add
           </button>
@@ -454,7 +454,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
       {/* D. WORKING DIAGNOSIS */}
       <div className="space-y-2 pt-2 border-t border-slate-100">
         <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
-          <Stethoscope className="w-3.5 h-3.5 text-[#013c44]" />
+          <Stethoscope className="w-3.5 h-3.5 text-[#3730a3]" />
           Provisional / Working Diagnosis:
         </label>
         <div className="flex flex-wrap gap-1.5">
@@ -467,11 +467,11 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 onClick={() => toggleDiag(item)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors flex items-center gap-1 ${
                   active
-                    ? 'bg-[#013c44] text-white shadow-xs'
+                    ? 'bg-[#3730a3] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                {active && <Check className="w-3 h-3 text-[#4ba09f]" />}
+                {active && <Check className="w-3 h-3 text-[#818cf8]" />}
                 {item}
               </button>
             );
@@ -483,7 +483,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
             value={customDiag}
             onChange={(e) => setCustomDiag(e.target.value)}
             placeholder="Others, please specify custom provisional diagnosis..."
-            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#013c44]"
+            className="flex-1 px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#3730a3]"
           />
           <button
             type="button"
@@ -498,7 +498,7 @@ export const AdditionalClinicalSection: React.FC<AdditionalClinicalSectionProps>
                 setCustomDiag('');
               }
             }}
-            className="px-3 py-1 text-xs font-bold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg transition-colors"
+            className="px-3 py-1 text-xs font-bold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg transition-colors"
           >
             Add
           </button>

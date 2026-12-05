@@ -33,9 +33,9 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100">
-        <div className="px-6 py-4 bg-[#013c44] text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#3730a3] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-[#4ba09f]" />
+            <Building2 className="w-5 h-5 text-[#818cf8]" />
             <h2 className="text-base font-semibold">Doctor & Clinic Header Settings</h2>
           </div>
           <button
@@ -62,7 +62,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.doctorName}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="e.g. Dr. Raghav Wadhwa"
               />
             </div>
@@ -77,7 +77,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.qualifications}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="e.g. MBBS, MD (Medicine)"
               />
             </div>
@@ -92,7 +92,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 name="registrationNumber"
                 value={formData.registrationNumber || ''}
                 onChange={handleChange}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="Leave blank to hide Reg. No"
               />
               <span className="text-[10px] text-slate-400 block mt-0.5">
@@ -110,7 +110,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.clinicName}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="e.g. Aarogya Clinic & Diagnostics"
               />
             </div>
@@ -125,7 +125,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 onChange={handleChange}
                 rows={2}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="e.g. 123 Healthcare Boulevard, Medical Enclave, New Delhi - 110001"
               />
             </div>
@@ -140,7 +140,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.contactNumber}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="+91 98765 43210"
               />
             </div>
@@ -155,7 +155,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
                 value={formData.opdTimings}
                 onChange={handleChange}
                 required
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#4ba09f]"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#818cf8]"
                 placeholder="Mon - Sat: 09:00 AM - 01:00 PM, 05:00 PM - 08:00 PM"
               />
             </div>
@@ -171,7 +171,7 @@ export const DoctorSettingsModal: React.FC<DoctorSettingsModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#013c44] hover:bg-[#024f5a] rounded-lg shadow-sm transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#3730a3] hover:bg-[#312e81] rounded-lg shadow-sm transition-colors"
             >
               <Save className="w-4 h-4" />
               Save Details

@@ -2,6 +2,7 @@ import { normalizeTime24WithSeconds } from './age';
 import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from '../types/doctor';
 import { PatientDetails, PatientRecord } from '../types/patient';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { recordVisit } from './visits';
 
 const DOCTOR_HEADER_KEY = 'opd_doctor_header';
 const PATIENTS_KEY = 'opd_patients_cache';
@@ -32,7 +33,7 @@ export const saveDoctorHeader = async (header: DoctorHeader): Promise<void> => {
         contact_number: header.contactNumber,
         opd_timings: header.opdTimings,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'doctor_id' });
     }
   } catch (e) {
     console.error('Error saving doctor header:', e);
@@ -157,6 +158,9 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
 
     localStorage.setItem(PATIENTS_KEY, JSON.stringify(patients.slice(0, 100)));
 
+    // Anonymised analytics row for the signed-in doctor (no name/phone/address)
+    recordVisit(record);
+
     if (isSupabaseConfigured && supabase) {
       await supabase.from('patients').upsert({
         uhid: record.uhid,
@@ -167,8 +171,9 @@ export const savePatientToCache = async (patient: PatientDetails): Promise<void>
         phone_number: patient.phoneNumber,
         address: patient.address,
         known_allergies: patient.knownAllergies,
+        dob: patient.dob || null,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'doctor_id,phone_number' });
     }
   } catch (e) {
     console.error('Error saving patient record:', e);

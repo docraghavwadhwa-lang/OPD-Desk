@@ -317,7 +317,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             onClick={() => setActiveTab('record')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'record'
-                ? 'bg-[#013c44] text-white shadow-xs'
+                ? 'bg-[#3730a3] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
@@ -331,14 +331,14 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             onClick={() => setActiveTab('prescription')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'prescription'
-                ? 'bg-[#013c44] text-white shadow-xs'
+                ? 'bg-[#3730a3] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             <Pill className="w-3.5 h-3.5" />
             <span>Prescription</span>
             {medications.length > 0 && (
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === 'prescription' ? 'bg-white text-[#013c44]' : 'bg-slate-200 text-slate-700 font-bold'}`}>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === 'prescription' ? 'bg-white text-[#3730a3]' : 'bg-slate-200 text-slate-700 font-bold'}`}>
                 {medications.length}
               </span>
             )}
@@ -351,13 +351,13 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
               onClick={() => setActiveTab('labs')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'labs'
-                  ? 'bg-[#013c44] text-white shadow-xs'
+                  ? 'bg-[#3730a3] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
               <FlaskConical className="w-3.5 h-3.5" />
               <span>Labs</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === 'labs' ? 'bg-white text-[#013c44]' : 'bg-[#e0f2f5] text-[#013c44] font-bold'}`}>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeTab === 'labs' ? 'bg-white text-[#3730a3]' : 'bg-[#e0e7ff] text-[#3730a3] font-bold'}`}>
                 {labOrders.length}
               </span>
             </button>
@@ -372,7 +372,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
               type="button"
               onClick={() => setZoomMode('fit')}
               className={`px-2 py-1 rounded-md transition-colors ${
-                zoomMode === 'fit' ? 'bg-white text-[#013c44] shadow-2xs font-bold' : 'hover:text-slate-900'
+                zoomMode === 'fit' ? 'bg-white text-[#3730a3] shadow-2xs font-bold' : 'hover:text-slate-900'
               }`}
             >
               Fit
@@ -381,7 +381,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
               type="button"
               onClick={() => setZoomMode('100%')}
               className={`px-2 py-1 rounded-md transition-colors ${
-                zoomMode === '100%' ? 'bg-white text-[#013c44] shadow-2xs font-bold' : 'hover:text-slate-900'
+                zoomMode === '100%' ? 'bg-white text-[#3730a3] shadow-2xs font-bold' : 'hover:text-slate-900'
               }`}
             >
               100%
@@ -414,15 +414,15 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             type="button"
             onClick={handleShare}
             disabled={isSharing || isExporting}
-            className="flex items-center gap-1 p-1.5 px-2.5 rounded-lg border border-[#4ba09f]/40 bg-[#f1fbfd] text-[#013c44] hover:bg-[#e0f4f7] transition-colors text-xs font-bold disabled:opacity-50"
+            className="flex items-center gap-1 p-1.5 px-2.5 rounded-lg border border-[#818cf8]/40 bg-[#eef2ff] text-[#3730a3] hover:bg-[#e0e7ff] transition-colors text-xs font-bold disabled:opacity-50"
             title="Share PDF via Native Share / WhatsApp"
           >
             {isSharing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3730a3]" />
             ) : shareSuccess ? (
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             ) : (
-              <Share2 className="w-3.5 h-3.5 text-[#013c44]" />
+              <Share2 className="w-3.5 h-3.5 text-[#3730a3]" />
             )}
             <span>{isSharing ? 'Sharing...' : shareSuccess ? 'Shared' : 'Share'}</span>
           </button>
@@ -436,7 +436,7 @@ export const LiveA4Preview: React.FC<LiveA4PreviewProps> = ({
             title="Download Crystal-Clear 300 DPI PNG Image"
           >
             {isExportingPng ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#013c44]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3730a3]" />
             ) : (
               <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
             )}
