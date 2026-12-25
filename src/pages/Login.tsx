@@ -253,6 +253,15 @@ export default function Login() {
               )}
             </p>
             {isNative() && <p className="mt-2 text-center text-[11px] text-slate-400">Google sign-in opens in your browser and returns here.</p>}
+            <p className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+              Patient information:{' '}
+              <a
+                href={isNative() ? '/pancreatic-adenocarcinoma.html' : '/pancreatic-adenocarcinoma'}
+                className="font-semibold text-brand-700 hover:underline"
+              >
+                Adenocarcinoma of the pancreas
+              </a>
+            </p>
           </div>
         </div>
       </section>
