@@ -11,7 +11,9 @@ interface Props {
   onApply: (visit: ScribeVisit) => string[];
 }
 
-const LIVE_FILL_EVERY_MS = 40000;
+// Spaced out so a day of OPD fits in the free AI plan's daily limits
+const LIVE_FILL_EVERY_MS = 120000;
+const SEGMENT_MS = 60000;
 const LANG_KEY = 'opd_scribe_language';
 
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -92,7 +94,7 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
         const text = await transcribeSegment(blob, language, context);
         segments.current.set(index, text);
         const full = rebuildTranscript();
-        // Live fill: refresh the sheet every ~40 s while the consultation goes on
+        // Live fill: refresh the sheet every ~2 min while the consultation goes on
         if (
           recRef.current &&
           Date.now() - lastFill.current.at > LIVE_FILL_EVERY_MS &&
@@ -114,7 +116,7 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
       if (!recRef.current) {
         // Continue numbering after any earlier recording of this visit
         const next = segments.current.size ? Math.max(...segments.current.keys()) + 1 : 0;
-        recRef.current = new SegmentRecorder(onSegment, 15000, next);
+        recRef.current = new SegmentRecorder(onSegment, SEGMENT_MS, next);
         lastFill.current = { at: Date.now(), len: transcriptRef.current.length };
       }
       await recRef.current.start();
@@ -268,7 +270,7 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
               className="field mt-2 min-h-[96px] max-h-64 text-sm leading-relaxed"
               value={transcript}
               readOnly={phase !== 'idle'}
-              placeholder="Words appear here every few seconds while you talk…"
+              placeholder="Words appear here about once a minute while you talk…"
               onChange={(e) => {
                 transcriptRef.current = e.target.value;
                 setTranscript(e.target.value);

@@ -2,13 +2,55 @@
 //   POST /api/scribe  { action: "transcribe", audio: <base64>, mimeType, language, context }
 //   POST /api/scribe  { action: "extract", transcript, language, vocab }
 // Only signed-in, approved doctors can call it. Audio is never stored.
-// Needs OPENAI_API_KEY in Vercel > Settings > Environment Variables.
+// Needs GROQ_API_KEY (free plan, console.groq.com) or OPENAI_API_KEY in Vercel > Settings > Environment Variables.
+// When both are set, Groq is used unless SCRIBE_PROVIDER=openai.
 
 // Public Supabase settings (same values as .env.production; protected by row-level security)
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://ithecajagtmulybfqfak.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml0aGVjYWphZ3RtdWx5YmZxZmFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjc2NTksImV4cCI6MjExMTYwMzY1OX0.MSl5x-ZXlZZbidnMdWzogps8kgfP9mFAqvPNP-GVy4A';
-const TRANSCRIBE_MODEL = process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-transcribe';
-const EXTRACT_MODEL = process.env.OPENAI_EXTRACT_MODEL || 'gpt-4.1';
+type Provider = { name: 'groq' | 'openai'; key: string; base: string; transcribeModels: string[]; extractModels: string[] };
+const list = (v: string | undefined, d: string[]) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : d);
+
+function pickProvider(): Provider | null {
+  const groq = process.env.GROQ_API_KEY;
+  const openai = process.env.OPENAI_API_KEY;
+  const useGroq = groq && (process.env.SCRIBE_PROVIDER !== 'openai' || !openai);
+  if (useGroq)
+    return {
+      name: 'groq',
+      key: groq,
+      base: 'https://api.groq.com/openai/v1',
+      // Each model has its own free daily quota, so the second one takes over when the first runs out.
+      transcribeModels: list(process.env.GROQ_TRANSCRIBE_MODELS, ['whisper-large-v3', 'whisper-large-v3-turbo']),
+      extractModels: list(process.env.GROQ_EXTRACT_MODELS, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']),
+    };
+  if (openai)
+    return {
+      name: 'openai',
+      key: openai,
+      base: 'https://api.openai.com/v1',
+      transcribeModels: [process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-transcribe'],
+      extractModels: [process.env.OPENAI_EXTRACT_MODEL || 'gpt-4.1'],
+    };
+  return null;
+}
+
+class QuotaError extends Error {}
+
+/** Try each model in turn; move to the next one only when a model's quota is used up (HTTP 429). */
+async function withModels(models: string[], run: (model: string) => Promise<Response>, what: string) {
+  let last = '';
+  for (const model of models) {
+    const r = await run(model);
+    if (r.status === 429) {
+      last = (await r.text()).slice(0, 300);
+      continue;
+    }
+    if (!r.ok) throw new Error(`${what} failed (${r.status}): ${(await r.text()).slice(0, 300)}`);
+    return r;
+  }
+  throw new QuotaError(`The free AI limit is used up for now (${what.toLowerCase()}). It resets automatically; try again later. ${last}`);
+}
 
 type Req = { method?: string; headers: Record<string, string | string[] | undefined>; body?: any };
 type Res = {
@@ -41,17 +83,20 @@ const extFor = (mime: string) =>
   : mime.includes('mpeg') ? 'mp3'
   : 'webm';
 
-async function transcribe(body: any, key: string) {
+async function transcribe(body: any, p: Provider) {
   const audio = Buffer.from(String(body.audio || ''), 'base64');
   if (audio.length < 1000) return { text: '' }; // silence / empty segment
   const mime = String(body.mimeType || 'audio/webm').split(';')[0];
   const hindi = body.language === 'hi';
+  // Whisper reads at most ~224 tokens of prompt
+  const context = String(body.context || '').slice(p.name === 'groq' ? -300 : -600);
+  const makeForm = (model: string) => {
   const form = new FormData();
   form.append('file', new Blob([audio], { type: mime }), `segment.${extFor(mime)}`);
-  form.append('model', TRANSCRIBE_MODEL);
+  form.append('model', model);
   form.append('response_format', 'json');
+  form.append('temperature', '0');
   if (!hindi) form.append('language', 'en');
-  const context = String(body.context || '').slice(-600);
   form.append(
     'prompt',
     (hindi
@@ -59,12 +104,18 @@ async function transcribe(body: any, key: string) {
       : 'OPD consultation in India between a doctor and a patient, in English with Indian accents. Medical terms, medicine names, doses and lab test names. ') +
       (context ? `Previous: ${context}` : '')
   );
-  const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}` },
-    body: form,
-  });
-  if (!r.ok) throw new Error(`Transcription failed (${r.status}): ${(await r.text()).slice(0, 300)}`);
+  return form;
+  };
+  const r = await withModels(
+    p.transcribeModels,
+    (model) =>
+      fetch(`${p.base}/audio/transcriptions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${p.key}` },
+        body: makeForm(model),
+      }),
+    'Transcription'
+  );
   const j = (await r.json()) as { text?: string };
   return { text: (j.text || '').trim() };
 }
@@ -145,17 +196,46 @@ Rules:
 - advice: pick matching advice ids from the list; anything else in customAdvice. followUp: the review plan as said.
 - remarks: other important points the doctor wants on record that fit nowhere else; usually "".`;
 
-async function extract(body: any, key: string) {
-  const transcript = String(body.transcript || '').slice(0, 60000);
+// Words too common to tell lab tests apart
+const LAB_STOP = new Set(['test', 'tests', 'serum', 'blood', 'level', 'levels', 'total', 'profile', 'panel', 'count', 'and', 'with', 'for', 'the', 'urine', 'random', 'fasting']);
+
+/** Free plans allow few tokens per minute: keep only the lab tests whose words were actually spoken. */
+function trimVocab(vocab: any, transcript: string) {
+  if (!vocab || !Array.isArray(vocab.labTests)) return vocab;
+  const said = new Set(transcript.toLowerCase().match(/[a-z0-9]+/g) || []);
+  const hit = (name: string) =>
+    (name.toLowerCase().match(/[a-z0-9]+/g) || []).some((w) => (w.length >= 3 || /\d/.test(w)) && !LAB_STOP.has(w) && said.has(w));
+  const labTests = vocab.labTests
+    .map((d: any) => ({ department: d.department, tests: (d.tests || []).filter((t: string) => hit(String(t))) }))
+    .filter((d: any) => d.tests.length);
+  return { ...vocab, labTests };
+}
+
+/** Make sure every field the app expects exists with the right type (best-effort output can skip some). */
+function conform(schema: any, v: any): any {
+  if (schema.type === 'object') {
+    const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    return Object.fromEntries(Object.entries(schema.properties).map(([k, sub]) => [k, conform(sub, o[k])]));
+  }
+  if (schema.type === 'array') return Array.isArray(v) ? v.map((x) => conform(schema.items, x)) : [];
+  const str = v == null ? '' : typeof v === 'string' ? v : String(v);
+  return schema.enum && !schema.enum.includes(str) ? '' : str;
+}
+
+async function extract(body: any, p: Provider) {
+  const groq = p.name === 'groq';
+  const transcript = String(body.transcript || '').slice(groq ? -16000 : -60000);
   if (!transcript.trim()) throw new Error('Transcript is empty.');
-  const vocab = body.vocab ? JSON.stringify(body.vocab).slice(0, 40000) : '{}';
-  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+  const vocab = body.vocab ? JSON.stringify(groq ? trimVocab(body.vocab, transcript) : body.vocab).slice(0, 40000) : '{}';
+  const send = (model: string, strict: boolean) =>
+      fetch(`${p.base}/chat/completions`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${p.key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: EXTRACT_MODEL,
+      model,
       temperature: 0,
-      response_format: { type: 'json_schema', json_schema: { name: 'opd_visit', strict: true, schema: SCHEMA } },
+      ...(groq ? { reasoning_effort: 'low', max_completion_tokens: 4000 } : {}),
+      response_format: { type: 'json_schema', json_schema: { name: 'opd_visit', strict, schema: SCHEMA } },
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: `Preset lists (use these exact names when they fit):\n${vocab}` },
@@ -165,12 +245,22 @@ async function extract(body: any, key: string) {
         },
       ],
     }),
-  });
-  if (!r.ok) throw new Error(`Form filling failed (${r.status}): ${(await r.text()).slice(0, 300)}`);
+      });
+  const r = await withModels(
+    p.extractModels,
+    async (model) => {
+      const first = await send(model, true);
+      if (first.status !== 400) return first;
+      // Some models only support best-effort schemas: retry once without strict mode
+      const err = await first.clone().text();
+      return /strict|schema|response_format/i.test(err) ? send(model, false) : first;
+    },
+    'Form filling'
+  );
   const j = (await r.json()) as { choices?: { message?: { content?: string; refusal?: string } }[] };
   const msg = j.choices?.[0]?.message;
   if (!msg?.content) throw new Error(msg?.refusal || 'No result from the model.');
-  return { visit: JSON.parse(msg.content) };
+  return { visit: conform(SCHEMA, JSON.parse(msg.content)) };
 }
 
 export default async function handler(req: Req, res: Res) {
@@ -181,17 +271,18 @@ export default async function handler(req: Req, res: Res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return fail(res, 405, 'Use POST.');
 
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return fail(res, 503, 'Voice scribe is not set up yet: add OPENAI_API_KEY in Vercel.');
+  const provider = pickProvider();
+  if (!provider) return fail(res, 503, 'Voice scribe is not set up yet: add GROQ_API_KEY in Vercel.');
 
   try {
     const uid = await requireActiveDoctor(req);
     if (!uid) return fail(res, 401, 'Please sign in with an approved doctor account.');
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    if (body.action === 'transcribe') return res.status(200).json(await transcribe(body, key));
-    if (body.action === 'extract') return res.status(200).json(await extract(body, key));
+    if (body.action === 'transcribe') return res.status(200).json(await transcribe(body, provider));
+    if (body.action === 'extract') return res.status(200).json(await extract(body, provider));
     return fail(res, 400, 'Unknown action.');
   } catch (e) {
+    if (e instanceof QuotaError) return fail(res, 429, e.message);
     return fail(res, 502, e instanceof Error ? e.message : 'Scribe failed.');
   }
 }
