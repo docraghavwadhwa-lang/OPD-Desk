@@ -1,5 +1,6 @@
 // OPD Desk ambient scribe: one Vercel Function, two actions.
-//   POST /api/scribe  { action: "transcribe", audio: <base64>, mimeType, language, context }
+//   POST /api/scribe  { action: "transcribe", audio: <base64>, mimeType, language, context, englishContext }
+//     -> { text (English), original (as spoken; Hindi for language "hi") }
 //   POST /api/scribe  { action: "extract", transcript, language, vocab }
 // Only signed-in, approved doctors can call it. Audio is never stored.
 // Needs GROQ_API_KEY (free plan, console.groq.com) or OPENAI_API_KEY in Vercel > Settings > Environment Variables.
@@ -83,28 +84,30 @@ const extFor = (mime: string) =>
   : mime.includes('mpeg') ? 'mp3'
   : 'webm';
 
+// Whisper copies the style of its prompt, so the Hindi prompt is itself written the way a Hindi OPD conversation sounds.
+const HINDI_PROMPT =
+  'डॉक्टर: नमस्ते, बताइए क्या तकलीफ़ है? मरीज़: डॉक्टर साहब, तीन दिन से बुखार है और सिर में दर्द है, खाँसी भी है। ' +
+  'डॉक्टर: BP 130/85 है। Paracetamol 650 दिन में तीन बार खाने के बाद, पाँच दिन। CBC और LFT करवा लीजिए। ';
+const ENGLISH_PROMPT =
+  'OPD consultation in India between a doctor and a patient, in English with Indian accents. Medical terms, medicine names, doses and lab test names. ';
+
 async function transcribe(body: any, p: Provider) {
   const audio = Buffer.from(String(body.audio || ''), 'base64');
-  if (audio.length < 1000) return { text: '' }; // silence / empty segment
+  if (audio.length < 1000) return { text: '', original: '' }; // silence / empty segment
   const mime = String(body.mimeType || 'audio/webm').split(';')[0];
   const hindi = body.language === 'hi';
-  // Whisper reads at most ~224 tokens of prompt
-  const context = String(body.context || '').slice(p.name === 'groq' ? -300 : -600);
+  // Whisper reads at most ~224 tokens of prompt; Devanagari uses more tokens per word
+  const context = String(body.context || '').slice(hindi ? -150 : p.name === 'groq' ? -300 : -600);
   const makeForm = (model: string) => {
-  const form = new FormData();
-  form.append('file', new Blob([audio], { type: mime }), `segment.${extFor(mime)}`);
-  form.append('model', model);
-  form.append('response_format', 'json');
-  form.append('temperature', '0');
-  if (!hindi) form.append('language', 'en');
-  form.append(
-    'prompt',
-    (hindi
-      ? 'OPD consultation in India between a doctor and a patient, in Hindi or mixed Hindi-English (Hinglish). Keep medicine names, doses and test names exactly as spoken. '
-      : 'OPD consultation in India between a doctor and a patient, in English with Indian accents. Medical terms, medicine names, doses and lab test names. ') +
-      (context ? `Previous: ${context}` : '')
-  );
-  return form;
+    const form = new FormData();
+    form.append('file', new Blob([audio], { type: mime }), `segment.${extFor(mime)}`);
+    form.append('model', model);
+    form.append('response_format', 'json');
+    form.append('temperature', '0');
+    // Always name the language: left to guess, Whisper drops or garbles much of a Hindi conversation
+    form.append('language', hindi ? 'hi' : 'en');
+    form.append('prompt', (hindi ? HINDI_PROMPT : ENGLISH_PROMPT) + context);
+    return form;
   };
   const r = await withModels(
     p.transcribeModels,
@@ -117,7 +120,51 @@ async function transcribe(body: any, p: Provider) {
     'Transcription'
   );
   const j = (await r.json()) as { text?: string };
-  return { text: (j.text || '').trim() };
+  const original = (j.text || '').trim();
+  if (!hindi || !original) return { text: original, original };
+  try {
+    return { text: await translateToEnglish(original, String(body.englishContext || ''), p), original };
+  } catch (e) {
+    // Never lose the words: show the Hindi text when translation is unavailable
+    return { text: original, original, warning: e instanceof Error ? e.message : 'Translation failed.' };
+  }
+}
+
+const TRANSLATE_SYSTEM = `You translate part of a doctor-patient OPD consultation in India from Hindi / Hinglish into English.
+- Translate EVERYTHING that was said, sentence by sentence. Do not summarise, shorten, explain or add anything.
+- Medicine names, doses, test names, numbers and vitals stay exactly as said, written in English letters (e.g. पैरासिटामोल 650 -> Paracetamol 650, सीबीसी -> CBC, बीपी 130 बाई 85 -> BP 130/85).
+- Hindi words written in Devanagari for English words (फीवर, शुगर, एक्स-रे) become the English word.
+- Keep it as spoken conversation in plain English. The text is speech-to-text output and may start or end mid-sentence: translate it as it is.
+- Reply with the English translation only.`;
+
+async function translateToEnglish(hindiText: string, englishContext: string, p: Provider) {
+  const r = await withModels(
+    p.extractModels,
+    (model) =>
+      fetch(`${p.base}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${p.key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          ...(p.name === 'groq' ? { reasoning_effort: 'low', max_completion_tokens: 3000 } : {}),
+          messages: [
+            { role: 'system', content: TRANSLATE_SYSTEM },
+            {
+              role: 'user',
+              content:
+                (englishContext ? `Earlier in the conversation (for context only, do not translate again):\n${englishContext.slice(-500)}\n\n` : '') +
+                `Translate:\n"""\n${hindiText}\n"""`,
+            },
+          ],
+        }),
+      }),
+    'Translation'
+  );
+  const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+  const out = (j.choices?.[0]?.message?.content || '').trim().replace(/^"""\s*|\s*"""$/g, '').trim();
+  if (!out) throw new Error('Translation came back empty.');
+  return out;
 }
 
 const str = { type: 'string' };

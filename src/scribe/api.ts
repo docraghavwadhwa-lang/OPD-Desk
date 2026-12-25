@@ -35,16 +35,31 @@ const blobToBase64 = (blob: Blob) =>
     fr.readAsDataURL(blob);
   });
 
-export async function transcribeSegment(blob: Blob, language: ScribeLanguage, context: string): Promise<string> {
+export interface SegmentResult {
+  /** English text shown in the transcript and used to fill the sheet. */
+  text: string;
+  /** What Whisper heard, in the spoken language; fed back as context for the next segment. */
+  original: string;
+  warning?: string;
+}
+
+export async function transcribeSegment(
+  blob: Blob,
+  language: ScribeLanguage,
+  context: string,
+  englishContext = ''
+): Promise<SegmentResult> {
   const audio = await blobToBase64(blob);
-  const { text } = await call<{ text: string }>({
+  const r = await call<Partial<SegmentResult>>({
     action: 'transcribe',
     audio,
     mimeType: blob.type || 'audio/webm',
     language,
     context,
+    englishContext,
   });
-  return text;
+  const text = r.text || '';
+  return { text, original: r.original ?? text, warning: r.warning };
 }
 
 let vocabCache: unknown = null;

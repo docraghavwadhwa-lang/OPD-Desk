@@ -32,6 +32,8 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
 
   const recRef = useRef<SegmentRecorder | null>(null);
   const segments = useRef<Map<number, string>>(new Map());
+  // What was heard in the spoken language (Hindi), used as context for the next segment
+  const originals = useRef<Map<number, string>>(new Map());
   const queue = useRef<Promise<void>>(Promise.resolve());
   const transcriptRef = useRef('');
   const lastFill = useRef({ at: 0, len: 0 });
@@ -90,9 +92,11 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
     setPendingSegments((n) => n + 1);
     queue.current = queue.current.then(async () => {
       try {
-        const context = transcriptRef.current.slice(-600);
-        const text = await transcribeSegment(blob, language, context);
+        const heard = [...originals.current.entries()].sort((a, b) => a[0] - b[0]).map(([, t]) => t).join(' ');
+        const { text, original, warning } = await transcribeSegment(blob, language, heard.slice(-600), transcriptRef.current.slice(-600));
         segments.current.set(index, text);
+        originals.current.set(index, original);
+        if (warning) setError(`Shown in Hindi because translation failed: ${warning}`);
         const full = rebuildTranscript();
         // Live fill: refresh the sheet every ~2 min while the consultation goes on
         if (
@@ -187,7 +191,7 @@ export const AmbientScribePanel: React.FC<Props> = ({ onApply }) => {
           aria-label="Conversation language"
         >
           <option value="en">Conversation in English</option>
-          <option value="hi">Conversation in Hindi / Hinglish</option>
+          <option value="hi">Conversation in Hindi / Hinglish (English transcript)</option>
         </select>
       </div>
 
