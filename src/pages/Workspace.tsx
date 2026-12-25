@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Languages, Users, Settings2, FileText, Eye } from 'lucide-react';
 import { DoctorSettingsModal } from '../components/DoctorSettingsModal';
@@ -14,6 +14,9 @@ import { AdviceSection } from '../components/AdviceSection';
 import { RemarksSection } from '../components/RemarksSection';
 import { PdfActionToolbar } from '../components/PdfActionToolbar';
 import { LiveA4Preview } from '../components/preview/LiveA4Preview';
+import { AmbientScribePanel } from '../components/AmbientScribePanel';
+import { applyScribeVisit } from '../scribe/apply';
+import type { ScribeVisit } from '../scribe/types';
 
 import { DoctorHeader, DEFAULT_DOCTOR_HEADER } from '../types/doctor';
 import { PatientDetails, PatientRecord } from '../types/patient';
@@ -293,6 +296,25 @@ export default function Workspace() {
     setVisitSnapshot({ clinical, medications, labOrders });
   }, [clinical, medications, labOrders]);
 
+  // AI scribe: always merge into the latest sheet; remember what it already filled
+  const formRef = useRef({ patient, clinical, medications, labOrders, advice });
+  formRef.current = { patient, clinical, medications, labOrders, advice };
+  const scribeApplied = useRef<Set<string>>(new Set());
+  const [scribeKey, setScribeKey] = useState(0);
+
+  const handleScribeVisit = (visit: ScribeVisit): string[] => {
+    const { form, changes } = applyScribeVisit(formRef.current, visit, scribeApplied.current);
+    if (changes.length) {
+      formRef.current = form;
+      setPatient(form.patient);
+      setClinical(form.clinical);
+      setMedications(form.medications);
+      setLabOrders(form.labOrders);
+      setAdvice(form.advice);
+    }
+    return changes;
+  };
+
   // Clear / Reset patient form
   const handleClearPatientForm = () => {
     if (window.confirm('Start a new OPD consultation? (Current form entries will be reset)')) {
@@ -300,6 +322,8 @@ export default function Workspace() {
       setClinical(initialClinical);
       setMedications([]);
       setLabOrders([]);
+      scribeApplied.current = new Set();
+      setScribeKey((k) => k + 1);
     }
   };
 
@@ -408,6 +432,9 @@ export default function Workspace() {
           <div className="xl:grid xl:grid-cols-12 xl:gap-6 items-start">
             {/* Left Column: Clinical Input Forms (7 of 12 columns) */}
             <div className={`no-print space-y-6 xl:col-span-7 ${mobileTab === 'preview' ? 'hidden xl:block' : 'block'}`}>
+              {/* AI Scribe: listens to the consultation and fills the sheet */}
+              <AmbientScribePanel key={scribeKey} onApply={handleScribeVisit} />
+
               {/* Section 1: Patient Particulars */}
               <PatientSection
                 patient={patient}

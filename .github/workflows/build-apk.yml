@@ -29,6 +29,9 @@ jobs:
           # Deep link so Google sign-in returns to the app
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.opddesk.app" android:host="auth-callback" /></intent-filter></activity>#' $M
           grep -q 'com.opddesk.app' $M
+          # Microphone for the AI scribe
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" /></manifest>#' $M
+          grep -q 'android.permission.RECORD_AUDIO' $M
           # Home-screen name and package must be OPD Desk / com.opddesk.app
           grep -q '<string name="app_name">OPD Desk</string>' android/app/src/main/res/values/strings.xml
           grep -q 'applicationId "com.opddesk.app"' android/app/build.gradle

@@ -111,6 +111,23 @@ For Google sign-in in the app, register the deep link `com.opddesk.app` :
 
 ---
 
+## 🎙️ AI Scribe (doctor–patient conversation → OPD visit sheet)
+
+The **AI Scribe** panel at the top of the workspace listens to the consultation and fills the visit sheet on its own.
+
+1. Tick that the patient agreed to recording, choose **English** or **Hindi / Hinglish**, and tap **Start listening**.
+2. Audio is sent in ~15-second pieces; the **live transcript** appears as you talk, and the sheet is filled live about every 40 seconds.
+3. Tap **Finish & fill sheet**. Complaints, micro-HOPI, pertinent +/− history, past/family history, vitals, examination, diagnosis, medicines (generic names in CAPITALS), lab tests, advice and follow-up are filled in.
+4. Review and correct, then generate the PDFs as usual.
+
+Safety rules built in: the AI only fills **empty** fields and adds **missing** items; it never overwrites or re-adds anything the doctor changed or deleted. Audio is never stored; the transcript lives only in the open visit. Only signed-in, **approved** doctors can use it. Doctors can also dictate ("BP 130 by 85, add CBC and LFT, follow up in 5 days").
+
+**Setup (once):** in Vercel → Project → Settings → Environment Variables, add `OPENAI_API_KEY` (from platform.openai.com) for Production, then redeploy. Optional: `OPENAI_TRANSCRIBE_MODEL` (default `gpt-4o-transcribe`) and `OPENAI_EXTRACT_MODEL` (default `gpt-4.1`).
+
+The server code is `api/scribe.ts` (a Vercel Function). The app code is in `src/scribe/` and `src/components/AmbientScribePanel.tsx`. The Android build adds the microphone permission automatically. For iOS, add `NSMicrophoneUsageDescription` ("OPD Desk records the consultation to write the visit sheet") to `ios/App/App/Info.plist`.
+
+---
+
 ## 🌐 Deploy to Vercel
 
 1. Push this repository to your GitHub account (`docraghavwadhwa-lang/OPD-Desk`).
